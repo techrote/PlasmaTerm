@@ -1,0 +1,739 @@
+{
+  "version": 1,
+  "palettes": {
+    "Obsidian": [
+      "050609",
+      "272b39",
+      "a1acbd",
+      "f3f6fa"
+    ],
+    "Silver": [
+      "02060d",
+      "405265",
+      "eaf7ff",
+      "596a80"
+    ],
+    "Phosphor": [
+      "020805",
+      "064b22",
+      "38e86d",
+      "e4ffbc"
+    ],
+    "Amber": [
+      "0c0400",
+      "873800",
+      "ffc15a",
+      "fff0ad"
+    ],
+    "Violet": [
+      "07061d",
+      "412278",
+      "b74cff",
+      "f2baff"
+    ],
+    "Spectrum": [
+      "ed2856",
+      "ffbf35",
+      "68f63c",
+      "00c8ef",
+      "5a43e6",
+      "ed2856"
+    ],
+    "Copper": [
+      "130808",
+      "77372c",
+      "dc9754",
+      "ffdfae"
+    ],
+    "Mercury": [
+      "020712",
+      "294b64",
+      "c9ecf4",
+      "ffffff",
+      "416f91"
+    ],
+    "Basalt": [
+      "090e15",
+      "394550",
+      "837b70",
+      "d8c8ab"
+    ],
+    "Malachite": [
+      "031711",
+      "075847",
+      "42bb91",
+      "ddf9bc"
+    ],
+    "Lapis": [
+      "020b2f",
+      "164783",
+      "328fce",
+      "e5f1ff"
+    ],
+    "Ember": [
+      "100303",
+      "702026",
+      "f36a28",
+      "fff4b1"
+    ],
+    "Ice": [
+      "071325",
+      "236a88",
+      "80dcf5",
+      "f4fdff"
+    ],
+    "Deep Sea": [
+      "04051a",
+      "203d68",
+      "018f98",
+      "c4f3b6"
+    ],
+    "Rose Quartz": [
+      "211026",
+      "8c446e",
+      "f3a3b9",
+      "fff0eb"
+    ],
+    "Oil Slick": [
+      "0e0928",
+      "573794",
+      "38c6b8",
+      "eaca65",
+      "e55e8b"
+    ],
+    "Sandstone": [
+      "2d1a18",
+      "87583b",
+      "c5a16b",
+      "f8e8ca"
+    ],
+    "Ultraviolet": [
+      "100525",
+      "3513a7",
+      "a150ef",
+      "ff8ce8"
+    ],
+    "Coral": [
+      "210b14",
+      "be3e5b",
+      "fb906b",
+      "ffe9b0"
+    ],
+    "Graphite": [
+      "08090c",
+      "393b40",
+      "a4a7a9",
+      "e8e8e6"
+    ]
+  },
+  "scenes": [
+    {
+      "name": "Spectral chamber",
+      "layers": [
+        {
+          "kind": "harmonic",
+          "palette": "Spectrum",
+          "f": 10,
+          "rate": 1,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0.3,
+          "sym": 1,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "radial",
+          "palette": "Ultraviolet",
+          "f": 15,
+          "rate": -0.65,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 0.45,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0.7
+        }
+      ]
+    },
+    {
+      "name": "Cellular membranes",
+      "layers": [
+        {
+          "kind": "cellular",
+          "palette": "Malachite",
+          "f": 8,
+          "rate": 0.4,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0.4,
+          "sym": 1,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "filament",
+          "palette": "Ice",
+          "f": 19,
+          "rate": -0.3,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 0.25,
+          "op": "add",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        }
+      ]
+    },
+    {
+      "name": "Mercury tides",
+      "layers": [
+        {
+          "kind": "nested",
+          "palette": "Mercury",
+          "f": 8,
+          "rate": 0.7,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0.4,
+          "sym": 1,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "harmonic",
+          "palette": "Silver",
+          "f": 13,
+          "rate": -0.4,
+          "angle": 0.65,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 0.55,
+          "op": "multiply",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        }
+      ]
+    },
+    {
+      "name": "Vortex atlas",
+      "layers": [
+        {
+          "kind": "vortex",
+          "palette": "Oil Slick",
+          "f": 9,
+          "rate": 0.5,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 5,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "radial",
+          "palette": "Copper",
+          "f": 14,
+          "rate": -0.7,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 0.3,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 2
+        }
+      ]
+    },
+    {
+      "name": "Chromatic caustics",
+      "layers": [
+        {
+          "kind": "caustic",
+          "palette": "Deep Sea",
+          "f": 13,
+          "rate": 0.6,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0.25,
+          "sym": 1,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "filament",
+          "palette": "Ice",
+          "f": 8,
+          "rate": 0.9,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 0.35,
+          "op": "add",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        }
+      ]
+    },
+    {
+      "name": "Geometric cathedral",
+      "layers": [
+        {
+          "kind": "angular",
+          "palette": "Amber",
+          "f": 7,
+          "rate": 0.18,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 8,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "radial",
+          "palette": "Basalt",
+          "f": 20,
+          "rate": 0.35,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 0.8,
+          "op": "mask",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        }
+      ]
+    },
+    {
+      "name": "Harmonic badlands",
+      "layers": [
+        {
+          "kind": "fractal",
+          "palette": "Sandstone",
+          "f": 5,
+          "rate": 0.35,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0.6,
+          "sym": 1,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "anisotropic",
+          "palette": "Ember",
+          "f": 9,
+          "rate": -0.3,
+          "angle": 0.7,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 0.3,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        }
+      ]
+    },
+    {
+      "name": "Filament lattice",
+      "layers": [
+        {
+          "kind": "filament",
+          "palette": "Phosphor",
+          "f": 17,
+          "rate": 0.8,
+          "angle": 0.3,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "filament",
+          "palette": "Ultraviolet",
+          "f": 12,
+          "rate": -0.6,
+          "angle": 1.1,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 0.45,
+          "op": "add",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        }
+      ]
+    },
+    {
+      "name": "Lunar topography",
+      "layers": [
+        {
+          "kind": "radial",
+          "palette": "Obsidian",
+          "f": 21,
+          "rate": 0.6,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0.18,
+          "sym": 1,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "fractal",
+          "palette": "Graphite",
+          "f": 7,
+          "rate": -0.22,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 0.6,
+          "op": "multiply",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        }
+      ]
+    },
+    {
+      "name": "Copper gyre",
+      "layers": [
+        {
+          "kind": "vortex",
+          "palette": "Copper",
+          "f": 12,
+          "rate": 0.6,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0.4,
+          "sym": 3,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "caustic",
+          "palette": "Amber",
+          "f": 8,
+          "rate": 0.2,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 0.45,
+          "op": "mask",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        }
+      ]
+    },
+    {
+      "name": "Lapis diffraction",
+      "layers": [
+        {
+          "kind": "anisotropic",
+          "palette": "Lapis",
+          "f": 19,
+          "rate": 0.9,
+          "angle": 0.8,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "harmonic",
+          "palette": "Ice",
+          "f": 8,
+          "rate": -0.4,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 0.25,
+          "op": "add",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 1.3
+        }
+      ]
+    },
+    {
+      "name": "Quartz interference",
+      "layers": [
+        {
+          "kind": "nested",
+          "palette": "Rose Quartz",
+          "f": 12,
+          "rate": 0.7,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0.3,
+          "sym": 1,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "angular",
+          "palette": "Coral",
+          "f": 7,
+          "rate": -0.2,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 6,
+          "weight": 0.4,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        }
+      ]
+    },
+    {
+      "name": "Volcanic fracture",
+      "layers": [
+        {
+          "kind": "cellular",
+          "palette": "Basalt",
+          "f": 12,
+          "rate": 0.3,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "filament",
+          "palette": "Ember",
+          "f": 18,
+          "rate": 0.7,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 0.65,
+          "op": "add",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 2
+        }
+      ]
+    },
+    {
+      "name": "Polar rosette",
+      "layers": [
+        {
+          "kind": "angular",
+          "palette": "Ice",
+          "f": 9,
+          "rate": 0.3,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 12,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "vortex",
+          "palette": "Lapis",
+          "f": 6,
+          "rate": -0.4,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 4,
+          "weight": 0.5,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        }
+      ]
+    },
+    {
+      "name": "Oil-film resonance",
+      "layers": [
+        {
+          "kind": "caustic",
+          "palette": "Oil Slick",
+          "f": 6,
+          "rate": 0.4,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0.8,
+          "sym": 1,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "nested",
+          "palette": "Spectrum",
+          "f": 9,
+          "rate": -0.5,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 0.45,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 1.4
+        }
+      ]
+    },
+    {
+      "name": "Recursive night",
+      "layers": [
+        {
+          "kind": "fractal",
+          "palette": "Violet",
+          "f": 8,
+          "rate": 0.35,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0.4,
+          "sym": 1,
+          "weight": 1,
+          "op": "mix",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "vortex",
+          "palette": "Ultraviolet",
+          "f": 9,
+          "rate": 0.6,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 7,
+          "weight": 0.6,
+          "op": "mask",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        },
+        {
+          "kind": "filament",
+          "palette": "Silver",
+          "f": 12,
+          "rate": -0.3,
+          "angle": 0,
+          "phase": 0,
+          "warp": 0,
+          "sym": 1,
+          "weight": 0.22,
+          "op": "add",
+          "cycle": 0.025,
+          "depth": 0.35,
+          "lfo": 0.13,
+          "couple": 0
+        }
+      ]
+    }
+  ]
+}
