@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlasmaTerm | Field instrument v1</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui;background:#11151b;color:#e5e9ed}body{margin:1rem auto;max-width:1100px;padding:0 1rem}h1{font-size:1.4rem}canvas{width:100%;height:auto;aspect-ratio:5/3;image-rendering:pixelated;background:black;border:1px solid #526171}fieldset{display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0;border:1px solid #526171}label{display:flex;gap:.5rem;align-items:center}button,select,input{font:inherit}small{color:#b3c2cf}textarea{width:100%;box-sizing:border-box}
+</style>
+<h1>PlasmaTerm — experimental field instrument</h1>
+<p>Cell-resolution truecolour preview. The historical spatial LUT editor remains separate.</p>
+<canvas id="canvas" width="120" height="36" aria-label="Animated plasma artwork"></canvas>
+<fieldset><legend>Performance</legend>
+<label>Composition <select id="scene"></select></label>
+<label>Speed <input id="speed" type="range" min=".05" max="4" step=".05" value="1"></label>
+<label>Modulation <input id="mod" type="range" min="0" max="2" step=".05" value="1"></label>
+<label>Columns <input id="cols" type="number" min="16" max="240" value="120"></label>
+<label>Rows <input id="rows" type="number" min="8" max="100" value="36"></label>
+<button id="pause">Pause</button><button id="export">Export JSON</button><label>Import JSON <input id="file" type="file" accept=".json,application/json"></label>
+</fieldset>
+<output id="status" role="status"></output>
+<details><summary>Palette authoring / field document</summary><p>Edit the JSON scene and palette anchors. Import a 256-entry LUT by placing its original six-digit RGB values in a palette array. No UI colourway state is modified.</p><textarea id="editor" rows="12" spellcheck="false"></textarea><button id="apply">Validate and apply</button></details>
+<script type="module">
+import {compile} from "./field.mjs";
+const $=id=>document.getElementById(id),cv=$("canvas"),ctx=cv.getContext("2d",{alpha:false});
+let documentData,render,t=0,previous=0,current=0,started=0,last=null,paused=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function install(candidate){const f=compile(candidate);documentData=candidate;render=f;current=previous=0;started=0;$("scene").replaceChildren(...candidate.scenes.map((s,i)=>new Option(s.name,i)));$("editor").value=JSON.stringify(candidate,null,2);$("status").textContent="Document validated";}
+try{const response=await fetch("../instrument-v1.json");if(!response.ok)throw new Error("catalogue fetch failed");install(await response.json())}catch(e){$("status").textContent="Open using the local HTTP instructions or import the JSON catalogue: "+e.message}
+$("scene").onchange=()=>{previous=current;current=Number($("scene").value);started=performance.now()};
+$("pause").textContent=paused?"Play":"Pause";
+$("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"Play":"Pause"};
+$("file").onchange=async()=>{try{const f=$("file").files[0];if(!f)return;if(f.size>1e6)throw new Error("document too large");install(JSON.parse(await f.text()))}catch(e){$("status").textContent=e.message}};
+$("apply").onclick=()=>{try{if($("editor").value.length>1e6)throw new Error("document too large");install(JSON.parse($("editor").value))}catch(e){$("status").textContent=e.message}};
+$("export").onclick=()=>{if(!documentData)return;const url=URL.createObjectURL(new Blob([JSON.stringify(documentData,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="instrument-v1.json";a.click();URL.revokeObjectURL(url)};
+function tick(now){
+ const dt=last===null?0:Math.min(.1,(now-last)/1000);last=now;
+ try{
+ if(render){if(!paused)t+=dt*Number($("speed").value);
+ const cols=Math.max(16,Math.min(240,Math.floor(Number($("cols").value)||120))),rows=Math.max(8,Math.min(100,Math.floor(Number($("rows").value)||36)));
+ if(cv.width!==cols)cv.width=cols;if(cv.height!==rows)cv.height=rows;cv.style.aspectRatio=cols+"/"+(2*rows);
+ const m=Number($("mod").value),rgb=render(current,cols,rows,t,m),w=Math.max(0,Math.min(1,(now-started)/800)),blend=w*w*(3-2*w),old=w<1&&previous!==current?render(previous,cols,rows,t,m):null,img=ctx.createImageData(cols,rows);
+ for(let i=0,j=0;i<rgb.length;i+=3,j+=4){for(let k=0;k<3;k++)img.data[j+k]=old?Math.floor(old[i+k]*(1-blend)+rgb[i+k]*blend+.5):rgb[i+k];img.data[j+3]=255}ctx.putImageData(img,0,0);
+ }
+ }catch(e){$("status").textContent=e.message;return}
+ requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script></html>

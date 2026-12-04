@@ -1,0 +1,86 @@
+{
+  "environment": "embedded V8 JavaScript execution, not browser DOM or GPU",
+  "checks": "16 deterministic and time-varying scenes, distinct checksums, out-of-range frequency refused",
+  "rows": [
+    {
+      "scene": "Spectral chamber",
+      "at_075": "d3ca6ce8",
+      "at_175": "0d5b59da"
+    },
+    {
+      "scene": "Cellular membranes",
+      "at_075": "73060190",
+      "at_175": "d8b872c6"
+    },
+    {
+      "scene": "Mercury tides",
+      "at_075": "968f9435",
+      "at_175": "e77de347"
+    },
+    {
+      "scene": "Vortex atlas",
+      "at_075": "c2023069",
+      "at_175": "097c572b"
+    },
+    {
+      "scene": "Chromatic caustics",
+      "at_075": "2d5bc185",
+      "at_175": "476dcd7b"
+    },
+    {
+      "scene": "Geometric cathedral",
+      "at_075": "39b379c8",
+      "at_175": "4302de1c"
+    },
+    {
+      "scene": "Harmonic badlands",
+      "at_075": "e141e1f1",
+      "at_175": "cefe19a3"
+    },
+    {
+      "scene": "Filament lattice",
+      "at_075": "79ccee8c",
+      "at_175": "3036b646"
+    },
+    {
+      "scene": "Lunar topography",
+      "at_075": "a86f359e",
+      "at_175": "512c0e8c"
+    },
+    {
+      "scene": "Copper gyre",
+      "at_075": "90573837",
+      "at_175": "655f2101"
+    },
+    {
+      "scene": "Lapis diffraction",
+      "at_075": "a6962148",
+      "at_175": "2307eaa5"
+    },
+    {
+      "scene": "Quartz interference",
+      "at_075": "885f6d76",
+      "at_175": "bf26df99"
+    },
+    {
+      "scene": "Volcanic fracture",
+      "at_075": "d4870050",
+      "at_175": "d9ccb7f4"
+    },
+    {
+      "scene": "Polar rosette",
+      "at_075": "49fea91f",
+      "at_175": "c8930049"
+    },
+    {
+      "scene": "Oil-film resonance",
+      "at_075": "75f3ff22",
+      "at_175": "8eb17d28"
+    },
+    {
+      "scene": "Recursive night",
+      "at_075": "cc2cc459",
+      "at_175": "8e14ca03"
+    }
+  ]
+}
