@@ -185,7 +185,7 @@ def legacy_render(t, palette, hue_shift=0.0, fx=0.35, fy=0.45, rad=0.6, frame_ti
     import plasma
     cols,rows = os.get_terminal_size()
     if not (1 <= cols <= MAX_COLS and 1 <= rows <= MAX_ROWS) or not all(math.isfinite(v) and abs(v)<=1e5 for v in (t,fx,fy,rad,hue_shift)):
-        return plasma_scalar(t,palette,hue_shift,fx,fy,rad,frame_time)
+        return (plasma_scalar or plasma.render)(t,palette,hue_shift,fx,fy,rad,frame_time)
     if frame_time is None:
         frame_time=time.perf_counter()
     n=len(palette)
