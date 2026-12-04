@@ -1,0 +1,56 @@
+name: Instrument qualification
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r requirements-instrument.txt
+      - run: python -m unittest -v test_plasma_config_gen.py test_plasma_instrument.py
+      - run: python qualify_instrument.py --frames 90
+      - name: Archived browser regression
+        working-directory: browser-legacy
+        run: |
+          node --test test_plasma_lut_editor.mjs test_plasma_colourway.mjs
+          python -m unittest -v test_plasma_web.py test_plasma_config_gen.py
+      - name: Package and extract source evaluator
+        shell: python
+        run: |
+          from pathlib import Path
+          import zipfile, subprocess, sys, tempfile
+          root=Path.cwd()
+          with zipfile.ZipFile("PlasmaTerm-instrument-source.zip","w",zipfile.ZIP_DEFLATED) as z:
+              paths=[root/n for n in ["LICENSE","README.md","plasma.py","plasma_config_gen.py","plasma.conf.example","plasma_instrument.py","instrument-v1.json","requirements-instrument.txt","test_plasma_instrument.py","test_plasma_config_gen.py","qualify_instrument.py"]]
+              for folder in ["instrument-web","browser-legacy","docs"]:
+                  paths.extend(p for p in (root/folder).rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.name!="plasma.conf")
+              for path in paths:
+                  z.write(path,path.relative_to(root))
+          with tempfile.TemporaryDirectory() as d:
+              with zipfile.ZipFile("PlasmaTerm-instrument-source.zip") as z:
+                  z.extractall(d)
+              subprocess.run([sys.executable,"plasma_instrument.py","--list"],cwd=d,check=True)
+              subprocess.run([sys.executable,"plasma_instrument.py","--ppm","test.ppm","--cols","40","--rows","20"],cwd=d,check=True)
+              assert (Path(d)/"test.ppm").stat().st_size>2400
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: instrument-${{ matrix.os }}
+          path: |
+            instrument-evidence/
+            PlasmaTerm-instrument-source.zip
+          if-no-files-found: warn
