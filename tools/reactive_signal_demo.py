@@ -23,6 +23,8 @@ if __package__ in (None, ""):
 from reactive_modulation import ModulationEngine, bounded, validate_modulation
 from reactive_control import MAX_BODY_BYTES, MAX_SEQUENCE
 
+MAX_RECORDING_BYTES = 1_000_000
+
 
 def synthetic_channels(t):
     """Explicit test conductor: two energy waves, a 90 BPM kick and slow tilt."""
@@ -57,8 +59,8 @@ def recorded_channels(t):
 
 def load_recording(path):
     with open(path, "rb") as handle:
-        raw = handle.read(1_000_001)
-    if len(raw) > 1_000_000:
+        raw = handle.read(MAX_RECORDING_BYTES + 1)
+    if len(raw) > MAX_RECORDING_BYTES:
         raise ValueError("recording exceeds 1 MB")
     config = json.loads(raw)
     validate_modulation(config)
@@ -118,6 +120,16 @@ def _recording_from_samples(samples):
     return config
 
 
+def save_recording(path, config):
+    """Never create a capture larger than the reader's document limit."""
+    validate_modulation(config)
+    encoded = (json.dumps(config, indent=2, allow_nan=False) + "\n").encode("utf-8")
+    if len(encoded) > MAX_RECORDING_BYTES:
+        raise ValueError("capture exceeds 1 MB; reduce duration or sample rate")
+    with Path(path).open("xb") as handle:
+        handle.write(encoded)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("synthetic", "recorded", "self-cpu"), default="synthetic")
@@ -139,6 +151,12 @@ def main(argv=None):
         if args.record_to and args.record_to.exists():
             raise ValueError("capture destination already exists")
         player = load_recording(args.recording) if args.recording else None
+        if args.record_to:
+            channel_count = len(player.config["signals"]) if player is not None else (1 if args.mode == "self-cpu" else 3)
+            # Conservative allowance for readable JSON, including 48-char IDs.
+            estimated_bytes = channel_count * (1024 + 128 * (math.ceil(args.seconds * args.rate) + 2))
+            if estimated_bytes > MAX_RECORDING_BYTES:
+                raise ValueError("capture could exceed 1 MB; reduce duration or sample rate")
         cpu = SelfCPUReader() if args.mode == "self-cpu" else None
 
         def sample(t):
@@ -190,9 +208,7 @@ def main(argv=None):
                 next_frame = time.perf_counter()
         if args.record_to:
             recording = _recording_from_samples(samples)
-            with args.record_to.open("x", encoding="utf-8") as handle:
-                json.dump(recording, handle, indent=2, allow_nan=False)
-                handle.write("\n")
+            save_recording(args.record_to, recording)
         print("Sent %d %s packets to the explicit loopback receiver." % (sent, args.mode))
         return 0
     except (ValueError, OSError, HTTPError, URLError, KeyError, json.JSONDecodeError) as error:

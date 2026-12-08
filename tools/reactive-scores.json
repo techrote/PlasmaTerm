@@ -37,7 +37,7 @@
     "Relay": "13102c 3d3379 8171c0 c4d6c8 f0c684 cc7488 653e82",
     "Weather": "081b28 244f68 5f8f9a abc5ba e4d3a0 9c926f 3a5363",
     "Garden": "0b1d21 245347 65966a b9ca8a e8d5a2 998b74 3a5350",
-    "Transit": "080d1e 1d2e4f 476f83 8ca39b e3c399 a47670 3c3a56",
+    "Transit": "040812 0c1930 1d3d57 396d7b 9bb4ac d2ae7e 25324c",
     "Atlas": "101329 353860 787b9c c1b5b8 e9cf9e a27787 493756",
     "Pearl": "121923 3b5261 8aa0a4 d3d7c8 f4e9d1 8796b2 303e60",
     "Shadow": "030609 101924 273847 53616d 8d9697 344b58 101c2b"
@@ -991,7 +991,7 @@
           {
             "source": "breath",
             "layer": 0,
-            "parameter": "warp",
+            "parameter": "phase",
             "amount": 0.16,
             "offset": 0,
             "smoothing": 0.7
@@ -1067,7 +1067,7 @@
           {
             "source": "breath",
             "layer": 0,
-            "parameter": "warp",
+            "parameter": "phase",
             "amount": 0.16,
             "offset": 0,
             "smoothing": 0.7
@@ -1098,7 +1098,8 @@
           "dynamics": {
             "memory": 0.983,
             "flow": 0.8,
-            "excitation": 0.32
+            "excitation": 0.8,
+            "diffusion": 0.08
           }
         },
         {
@@ -1111,7 +1112,7 @@
           "dynamics": {
             "memory": 0.95,
             "flow": -0.45,
-            "excitation": 0.45
+            "excitation": 0.7
           }
         },
         {
@@ -1119,7 +1120,7 @@
           "palette": "Shadow",
           "f": 3.8,
           "rate": 0.11,
-          "weight": 0.28,
+          "weight": 0.38,
           "op": "multiply",
           "couple": 0.7
         }
@@ -1302,7 +1303,7 @@
           {
             "source": "breath",
             "layer": 0,
-            "parameter": "warp",
+            "parameter": "phase",
             "amount": 0.16,
             "offset": 0,
             "smoothing": 0.7
@@ -1785,7 +1786,7 @@
           {
             "source": "growth",
             "layer": 0,
-            "parameter": "warp",
+            "parameter": "phase",
             "amount": 0.17,
             "offset": 0,
             "smoothing": 1
@@ -1808,7 +1809,8 @@
           "dynamics": {
             "memory": 0.988,
             "flow": 0.45,
-            "excitation": 0.28
+            "excitation": 0.7,
+            "diffusion": 0.08
           }
         },
         {
@@ -1826,7 +1828,7 @@
           "f": 9,
           "angle": 0.14,
           "rate": 0.22,
-          "weight": 0.18,
+          "weight": 0.12,
           "op": "add"
         }
       ],

@@ -50,6 +50,17 @@ if(process.argv.includes("--samples")){
     assert.throws(()=>validateLayers(layers,doc.palettes));
   }
   const render=compileReactive(doc);assert.throws(()=>render(0,401,1,0));assert.throws(()=>render(0,1,201,0));assert.throws(()=>render(0,1,1,-1));
+  const numeric=structuredClone(doc);numeric.version=2.0;numeric.scenes[0].seed=11256099.0;
+  compileReactive(numeric)(0.0,32.0,16.0,0);
+  for(const seed of [true,1.5,Infinity,-1,2**32]){const d=structuredClone(doc);d.scenes[0].seed=seed;assert.throws(()=>compileReactive(d));}
+  const unicode=structuredClone(doc),longName="\u{1f30c}".repeat(64);
+  unicode.palettes[longName]=unicode.palettes.ink;delete unicode.palettes.ink;
+  for(const scene of unicode.scenes){scene.name=longName;scene.layers[0].palette=longName;}
+  compileReactive(unicode)(0,32,16,0);
+  for(const name of ["\u{1f30c}".repeat(65),"\ud800","\udfff"]){
+    const d=structuredClone(doc);d.scenes[0].name=name;assert.throws(()=>compileReactive(d));
+    const p=structuredClone(doc);p.palettes[name]=p.palettes.ink;delete p.palettes.ink;assert.throws(()=>compileReactive(p));
+  }
   const invalid=structuredClone(doc);invalid.scenes[0].layers[0].dynamics.memory=1;assert.throws(()=>compileReactive(invalid));
   const original=JSON.parse(readFileSync(new URL("../instrument-v1.json",import.meta.url),"utf8"));
   const legacy=compileReactive(original);assert.equal(legacy(0,41,19,.75).length,41*19*3);assert.equal(legacy.stats.states,0);

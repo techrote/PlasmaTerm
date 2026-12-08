@@ -28,6 +28,13 @@ def bounded(value, lo, hi, label="number"):
     return value
 
 
+def _integer(value, lo, hi, label):
+    bounded(value, lo, hi, label)
+    if int(value) != value:
+        raise ValueError("invalid " + label)
+    return int(value)
+
+
 def identifier(value):
     return (isinstance(value, str) and _IDENTIFIER.fullmatch(value) is not None
             and value not in ("constructor", "prototype"))
@@ -49,13 +56,14 @@ def validate_channels(channels):
 
 
 def _target(layer, parameter):
-    if type(layer) is not int or not 0 <= layer < 4 or not isinstance(parameter, str) or parameter not in PARAMETER_BOUNDS:
+    _integer(layer, 0, 3, "modulation layer")
+    if not isinstance(parameter, str) or parameter not in PARAMETER_BOUNDS:
         raise ValueError("invalid modulation target")
 
 
 def validate_modulation(config):
     """Validate v1 modulation without mutating the supplied document."""
-    if not _exact(config, ("version", "signals", "routes")) or type(config["version"]) is not int or config["version"] != 1:
+    if not _exact(config, ("version", "signals", "routes")) or type(config["version"]) not in (int, float) or config["version"] != 1:
         raise ValueError("unsupported modulation document")
     signals, routes = config["signals"], config["routes"]
     if not isinstance(signals, list) or len(signals) > MAX_SIGNALS:
@@ -72,9 +80,7 @@ def validate_modulation(config):
                 raise ValueError("invalid LFO")
             bounded(signal["rate"], 0, 8, "LFO rate")
             bounded(signal["phase"], 0, 1, "LFO phase")
-            seed = signal.get("seed", 0)
-            if type(seed) is not int or not 0 <= seed <= 0xFFFFFFFF:
-                raise ValueError("invalid LFO seed")
+            _integer(signal.get("seed", 0), 0, 0xFFFFFFFF, "LFO seed")
         elif kind == "envelope":
             if not _exact(signal, ("id", "type", "period", "attack", "decay", "sustain", "gate", "release", "phase")):
                 raise ValueError("invalid envelope")
@@ -184,6 +190,16 @@ class ModulationEngine:
 
     def __init__(self, config=None):
         self.config = deepcopy(validate_modulation(EMPTY_MODULATION if config is None else config))
+        # JSON has one numeric type: 1 and 1.0 both denote integral values.
+        # Normalize only the private compiled copy, preserving authored data.
+        self.config["version"] = 1
+        for signal in self.config["signals"]:
+            if signal["type"] == "parameter":
+                signal["layer"] = int(signal["layer"])
+            elif signal["type"] == "lfo" and "seed" in signal:
+                signal["seed"] = int(signal["seed"])
+        for route in self.config["routes"]:
+            route["layer"] = int(route["layer"])
         self._times = {s["id"]: [p[0] for p in s["points"]] for s in self.config["signals"] if s["type"] == "recorded"}
         self.reset()
 

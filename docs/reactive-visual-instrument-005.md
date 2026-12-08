@@ -1,0 +1,328 @@
+# PLASMATERM — REACTIVE-VISUAL-INSTRUMENT-RENAISSANCE-005
+
+**Experimental / Draft / HOLD.** This is a cumulative successor to PR #3, pinned at
+ba43389519a73d69a158d6dcc02eb921485ab232. It adds a separate reactive instrument.
+The original native renderer, original configuration generator, v1 evaluator and
+preserved browser LUT editor retain their original entry points and source bytes.
+
+The product is a keyboard-first visual instrument with 24 authored compositions,
+four-layer field synthesis, deterministic modulation, genuine temporal state,
+bounded incremental ANSI output and an independent browser authoring surface.
+
+## Start with the evaluator
+
+The Windows artifact contains a portable folder, source archive, source identity,
+per-file checksums and software smoke results. Extract the complete archive before
+running **000-START.cmd**. It offers the terminal instrument, browser instrument,
+original native renderer, a synthetic reactive demonstration and an explicitly
+selected own-process CPU demonstration.
+
+The reactive and legacy executables include their Python runtimes. Keep their
+adjacent internal directories intact. The new browser evaluator is served from
+IPv4 loopback and needs no CDN. Its console remains open while serving; Ctrl+C
+stops the server. The preserved original browser authoring path retains its
+historical Pyodide/CDN dependency.
+
+**001-TERMINAL.cmd** opens the instrument with its help/status rows visible.
+The default uses fixed xterm colours 16–255 to reduce output traffic. Press C to
+cycle colour modes. Truecolour remains available, including exact 256-level RGB.
+**002-BROWSER.cmd** opens the new browser interface on an automatically selected
+local port. **003-ORIGINAL-LEGACY.cmd** runs the unchanged original native program.
+
+The portable evaluator is a test candidate. Windows CI executes the frozen
+binary and re-extracted archive, but does not certify physical Windows Terminal
+presentation, owner display throughput or subjective motion comfort.
+
+## Run from source
+
+From the checkout root:
+
+~~~powershell
+py -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-reactive.txt
+.venv\Scripts\python plasma_reactive.py --list
+.venv\Scripts\python plasma_reactive.py --scene 0 --hud
+~~~
+
+On Linux/macOS, replace the executable prefix with the Python environment you use.
+The original commands remain available:
+
+~~~text
+python plasma.py
+python plasma_instrument.py --legacy
+python plasma_instrument.py --scene 0
+~~~
+
+The first two native legacy entry points retain the original INI watcher, keyboard
+modifiers, ten preset slots and exact 256-entry LUT handling. The reactive path
+does not repurpose or silently rewrite plasma.conf.
+
+Start the browser evaluator:
+
+~~~text
+python plasma_reactive.py --web --open --port 0
+~~~
+
+Or serve the checkout with an ordinary static loopback server and open
+/instrument-web/reactive.html. A static-only server cannot receive control
+packets. The original v1 browser entry is /instrument-web/index.html; the original
+spatial LUT/colourway editor is /browser-legacy/web/.
+
+## Native performance controls
+
+| Key | Action |
+|---|---|
+| [ / ] | Previous / next composition; interrupted transitions start from the displayed frame |
+| Space | Pause / resume transport |
+| + / - | Adjust transport speed |
+| , / . | Adjust intrinsic modulation depth |
+| Tab | Select the next layer |
+| J / K | Select an editable field parameter |
+| U / I | Decrease / increase that parameter |
+| R | Reset state and transport |
+| H or ? | Show / hide keyboard help and status |
+| A | Toggle a 45-second composition tour |
+| C | Cycle fixed xterm256, theme-dependent ANSI16 and truecolour |
+| S | Save the complete document to the explicitly configured save destination |
+| Q / Ctrl+C | Exit and restore terminal modes |
+
+The default save destination is reactive-session.json. Use --save-to for another
+path; saving happens only on S. The JSON document stores resolved base values,
+palettes, seeds and modulation routes. Runtime feedback buffers and the current
+playhead are intentionally not a saved-session snapshot.
+
+The CLI uses zero-based scene indices: --scene 19 selects Spectral Relay, while
+--scene 21 selects Machine Garden. The gallery labels compositions 01–24.
+
+Useful quality and traffic choices:
+
+~~~text
+python plasma_reactive.py --colour ansi256 --fps 40 --cols 160 --rows 60
+python plasma_reactive.py --colour truecolor --levels 256 --threshold 0
+python plasma_reactive.py --colour truecolor --levels 64 --threshold 2
+python plasma_reactive.py --colour ansi256 --bandwidth 256 --cols 120 --rows 40
+~~~
+
+The byte ceiling applies to field packets. Optional HUD and terminal lifecycle
+control bytes are outside that ceiling. The HUD is cached and rate-limited.
+Budgeted output retains actual emitted screen state and rotates pending work;
+it does not build an unbounded queue. A strict small budget can leave cells behind
+the current simulation, so it is an explicit quality tradeoff. No byte saving is
+labelled a matched-quality speedup when colour precision or screen age differs.
+
+Truecolour levels and the change threshold are explicit approximation controls.
+An unchanged frame emits no field bytes. Exact-delta mode and full truecolour
+serialization represent the same RGB when no budget is applied. ANSI16 colours
+depend on the terminal theme; its browser preview uses a stated reference theme.
+
+## Browser authoring
+
+The new browser interface has a live viewport, composition browser, layer
+controls, palette anchors, source and route editors, signal meters, transport and
+presentation controls. It preserves the previous browser authoring surface as a
+separate linked entry point.
+
+Import/export accepts the original v1 field document or the new v2 document.
+All admission occurs before replacing a working document. A 256-entry imported
+palette is preserved exactly. JSON input is bounded to one million UTF-8 bytes;
+duplicate object members, unknown schema keys, invalid targets and non-finite
+numbers are rejected at the shared document boundary.
+
+The browser supports PNG snapshots and a bounded eight-second canvas recording
+when MediaRecorder/WebM is supported. These are captures of the running canvas,
+not generated illustrations. The supplied gallery is rendered independently by
+the native engine from a documented reset/pre-roll history.
+
+Reduced-motion preference starts playback paused. Keyboard shortcuts do not take
+over active text/number controls. Resolution and submission-rate controls remain
+visible. Browser timing is labelled as rendering/submission work, not a measured
+physical display rate.
+
+See [rendering and authoring](reactive-rendering-and-authoring.md) for detailed
+controls, quantization assumptions, transition behavior and browser qualification.
+
+## The 24 authored compositions
+
+These are deliberate field arrangements, not random seed or palette substitutions.
+Each has editable layers, a seed, a palette arrangement and an explicit modulation
+score. The source score book is tools/reactive-scores.json; the expanded portable
+document is instrument-v2.json.
+
+| # | Composition | Structure and behavior |
+|---|---|---|
+| 01 | Aurora Loom | Interacting wave curtains, fine silk and an advected undertow |
+| 02 | Tidal Glass | Persistent currents beneath luminous caustic ridges |
+| 03 | Ember Weather | Feedback embers, diagonal smoke and a cellular veil |
+| 04 | Noctilucent Silk | Sparse fibres crossing a broad indigo field |
+| 05 | Copper Estuary | Green tidal channels and copper contours |
+| 06 | Moonlit Isobars | Quiet contour bands and overlapping wavefronts |
+| 07 | Cathedral Fold | Recursive arches, fivefold petals and harmonic tracery |
+| 08 | Prismatic Engine | Faceted interference planes, ribs and a recursive aperture |
+| 09 | Clockwork Petals | Sevenfold warm petals around a driven membrane |
+| 10 | Topographic Echo | Nested contour shelves and thin luminous highlights |
+| 11 | Phase Origami | Folded ribbons, finite recursion and translucent striations |
+| 12 | Obsidian Lattice | Mineral cells, silver nodes and narrow bridges |
+| 13 | Cyan Mycelium | Seeded reaction colonies and turquoise filaments |
+| 14 | Porcelain Bloom | Pale cellular blooms inside rounded interference lobes |
+| 15 | Ink Confluence | Dark interacting currents with retained afterimages |
+| 16 | Vortex Archive | Violet spiral history and folded golden accents |
+| 17 | Sonorous Membrane | Damped standing-wave lobes in blue metal and pearl |
+| 18 | Rift Current | Long red currents, nested seams and bright fissures |
+| 19 | Pulse Observatory | An explicit synthetic ADSR envelope drives a membrane |
+| 20 | Spectral Relay | Energy, kick and tilt channels control warp, bloom and angle |
+| 21 | Recorded Weather | A labelled 24-second authored score steers cloud fronts |
+| 22 | Machine Garden | Seeded growth with an optional own-process CPU input |
+| 23 | Night Transit | Dark lateral feedback bands and slow arrival/departure light |
+| 24 | Afterimage Atlas | A four-layer combination of recursion, feedback and reaction |
+
+Rebuild or check the score book:
+
+~~~text
+python tools/build_reactive_catalogue.py
+python tools/build_reactive_catalogue.py --check
+~~~
+
+Reaction and membrane compositions evolve after reset. A first isolated frame at
+a late timestamp is a warm start; it is not equivalent to a replay from time zero.
+Use the offline replay command or supplied gallery for reproducible histories.
+
+## Reactive demonstrations and future DashMinimix interface
+
+No other repository is modified. The receiver contract is documented independently
+so a future DashMinimix adapter can send normalized channels without depending on
+PlasmaTerm's internal fields or UI.
+
+Direct, explicitly synthetic playback:
+
+~~~text
+python plasma_reactive.py --scene 19 --demo synthetic --hud
+python plasma_reactive.py --scene 19 --demo recorded --hud
+~~~
+
+The recorded demonstration is labelled synthetic data. Recorded Weather also
+contains an authored timeline; it is not a historical weather measurement.
+
+Explicitly selected local telemetry:
+
+~~~text
+python plasma_reactive.py --scene 21 --demo self-cpu --hud
+~~~
+
+Only this renderer process's CPU-time delta is sampled. No other process, network
+interface, file contents, device telemetry or personal account is inspected.
+The separate sender tool can explicitly sample its own process instead and record
+those observations for later replay.
+
+To enable the browser and receiver together:
+
+~~~text
+python plasma_reactive.py --web --open --control --port 8765
+~~~
+
+The console prints an ephemeral token. Enter it in the browser's explicit
+connection control, and pass it to the demonstration sender through its prompt or
+the PLASMATERM_CONTROL_TOKEN environment variable. Tokens are never put into URLs
+or exported composition documents.
+
+~~~text
+python tools/reactive_signal_demo.py --mode synthetic --url http://127.0.0.1:8765
+python tools/reactive_signal_demo.py --mode recorded --url http://127.0.0.1:8765
+python tools/reactive_signal_demo.py --mode self-cpu --seconds 12 --record-to own-cpu.json
+python tools/reactive_signal_demo.py --mode recorded --recording own-cpu.json
+~~~
+
+For native receiving, use --control with --token-file so the token is available
+before entering the alternate screen. There is no remote-host bind option.
+Control reception is disabled by default, even when static browser serving is
+enabled.
+
+The v1 wire packet has version, increasing sequence and a complete channels
+snapshot. Channels range from -1 to +1. The receiver permits at most 16 channels,
+8,192 bytes and 60 accepted packets per second. It retains one snapshot, expires
+it after two seconds and applies each scene's declared fallback through route
+smoothing. Packets cannot select paths, execute code, switch presets or mutate
+saved configuration.
+
+See [the complete interface](reactive-control-v1.md) for endpoints, admission,
+ordering, origin/host checks, timeout behavior, examples and recording limits.
+
+## Deterministic fields and bounded work
+
+V2 adds interference and finite recursive analytic fields plus four genuinely
+stateful families: flow, feedback, reaction and membrane. It retains all ten v1
+analytic field types. Fields use up to four composited layers.
+
+Temporal simulation is fixed at 60 Hz, with at most eight solver steps per layer
+per render call, lattices capped at 128×64 and a bounded eight-slot state cache.
+Presentation is capped at 400×200 cells. A late frame never creates an unbounded
+catch-up queue; skipped work is counted. Fractional readout interpolation smooths
+slow transport with one simulation tick of presentation lag.
+
+Rate, palette-cycle and intrinsic LFO clocks are integrated. Editing an oscillator
+at a late transport time does not multiply its new rate by the entire elapsed
+epoch. Backward seek/reset, resize, structural edits and cache eviction have
+explicit deterministic policies; see [field contracts](reactive-fields.md).
+
+The reaction system is a controlled Gray–Scott-inspired visual model. It is not
+a claim about physical plasma or calibrated chemical behavior. Fixed-parameter
+cadence parity is tested separately from modulation histories: changing the
+frequency of external control snapshots can legitimately change a sampled,
+smoothed modulation trajectory.
+
+## Reproduce qualification and animated outputs
+
+~~~text
+python -m unittest discover -v
+node instrument-web/test-reactive-fields.mjs
+node instrument-web/test-reactive-modulation.mjs
+node instrument-web/test-reactive-presentation.mjs
+node instrument-web/test-reactive-catalogue.mjs
+python qualify_reactive.py --out reactive-evidence --frames 120 --animations
+python tools/build_evaluator.py --out reactive-delivery
+~~~
+
+For a source-matched Windows build, use a Windows Python 3.12 environment:
+
+~~~text
+python -m pip install -r requirements-reactive-build.txt
+python tools/build_evaluator.py --windows --out reactive-delivery
+~~~
+
+Actual browser qualification uses Playwright and its installed Chromium/Firefox:
+
+~~~text
+python -m pip install playwright==1.56.0
+python -m playwright install chromium firefox
+python tools/qualify_reactive_browser.py --browser chromium --out browser-evidence/chromium
+python tools/qualify_reactive_browser.py --browser firefox --out browser-evidence/firefox
+~~~
+
+The workflow checks out the PR head itself, records the Git commit/tree and
+individual runtime SHA-256 hashes, verifies preserved source custody, executes
+cross-runtime histories and packages source alongside binaries. It also executes
+the extracted Windows archive from a path containing spaces.
+
+The benchmark compares full truecolour, exact delta, approximate truecolour,
+fixed xterm256 and a capped-output mode using the same incoming RGB histories.
+It records field/serialization median, p99 and maximum times, bytes, pending cells,
+screen error, idle traffic and solver statistics. Physical terminal output,
+GPU/display compositing and owner hardware are outside that software measurement.
+
+The animation artifact contains 24 actual GIF sequences and stills, a contact
+sheet, a simultaneous animated atlas and an MP4 when ffmpeg is available. Each
+sequence records its source identity, seed/document, 12-second pre-roll, 8-second
+capture, 15 Hz output rate and RGB digest. The captured excerpts repeat in GIF
+playback; they are not promised to form seamless mathematical loops.
+
+## Admission and owner evaluation
+
+Keep this candidate Draft/HOLD until the owner has evaluated the extracted
+Windows/browser package. The checks to resolve on the actual target are continuous
+motion at comfortable settings, terminal bandwidth and responsiveness, resize and
+focus behavior, keyboard authoring, palette fidelity, disconnect fallback and
+the original native/LUT workflows.
+
+CI and local evidence are reported with their actual scope. A successful
+headless/frozen-binary test is not described as Windows Terminal presentation.
+A browser module test is not described as a browser UI test. Failed or unexecuted
+gates remain visible in the workflow and delivery report.

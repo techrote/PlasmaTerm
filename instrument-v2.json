@@ -200,13 +200,13 @@
       "3a5350"
     ],
     "Transit": [
-      "080d1e",
-      "1d2e4f",
-      "476f83",
-      "8ca39b",
-      "e3c399",
-      "a47670",
-      "3c3a56"
+      "040812",
+      "0c1930",
+      "1d3d57",
+      "396d7b",
+      "9bb4ac",
+      "d2ae7e",
+      "25324c"
     ],
     "Atlas": [
       "101329",
@@ -1473,7 +1473,7 @@
           {
             "source": "breath",
             "layer": 0,
-            "parameter": "warp",
+            "parameter": "phase",
             "amount": 0.16,
             "offset": 0,
             "smoothing": 0.7
@@ -1573,7 +1573,7 @@
           {
             "source": "breath",
             "layer": 0,
-            "parameter": "warp",
+            "parameter": "phase",
             "amount": 0.16,
             "offset": 0,
             "smoothing": 0.7
@@ -1612,7 +1612,8 @@
           "dynamics": {
             "memory": 0.983,
             "flow": 0.8,
-            "excitation": 0.32
+            "excitation": 0.8,
+            "diffusion": 0.08
           }
         },
         {
@@ -1633,7 +1634,7 @@
           "dynamics": {
             "memory": 0.95,
             "flow": -0.45,
-            "excitation": 0.45
+            "excitation": 0.7
           }
         },
         {
@@ -1644,7 +1645,7 @@
           "phase": 0,
           "warp": 0.25,
           "sym": 4,
-          "weight": 0.28,
+          "weight": 0.38,
           "cycle": 0.009,
           "depth": 0.15,
           "lfo": 0.027,
@@ -1876,7 +1877,7 @@
           {
             "source": "breath",
             "layer": 0,
-            "parameter": "warp",
+            "parameter": "phase",
             "amount": 0.16,
             "offset": 0,
             "smoothing": 0.7
@@ -2472,7 +2473,7 @@
           {
             "source": "growth",
             "layer": 0,
-            "parameter": "warp",
+            "parameter": "phase",
             "amount": 0.17,
             "offset": 0,
             "smoothing": 1
@@ -2503,7 +2504,8 @@
           "dynamics": {
             "memory": 0.988,
             "flow": 0.45,
-            "excitation": 0.28
+            "excitation": 0.7,
+            "diffusion": 0.08
           }
         },
         {
@@ -2530,7 +2532,7 @@
           "phase": 0,
           "warp": 0.25,
           "sym": 4,
-          "weight": 0.18,
+          "weight": 0.12,
           "cycle": 0.009,
           "depth": 0.15,
           "lfo": 0.027,

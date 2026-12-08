@@ -17,6 +17,7 @@ import statistics
 import sys
 import time
 import webbrowser
+from urllib.parse import urlencode
 
 import numpy as np
 
@@ -47,7 +48,7 @@ class KeyDecoder:
                 keys.append(char)
                 self.state = ""
             elif self.state:
-                self.length += 1
+                self.length = min(64, self.length + 1)
                 if self.state == "esc":
                     self.state = "csi" if char == "[" else "osc" if char == "]" else ""
                 elif self.state == "csi" and "@" <= char <= "~":
@@ -59,8 +60,6 @@ class KeyDecoder:
                         self.state = "osc_end"
                 elif self.state == "osc_end":
                     self.state = "" if char == "\\" else "osc"
-                if self.length > 64:
-                    self.state = ""
             elif char == "\x1b":
                 self.state, self.length = "esc", 0
             else:
@@ -131,7 +130,24 @@ def demo_channels(mode, t):
     if mode == "none":
         return {}
     from tools.reactive_signal_demo import synthetic_channels, recorded_channels
-    return synthetic_channels(t) if mode == "synthetic" else recorded_channels(t)
+    if mode == "synthetic":
+        return synthetic_channels(t)
+    if mode == "recorded":
+        return recorded_channels(t)
+    raise ValueError("this signal mode requires a live input instance")
+
+
+class SignalInput:
+    """Construct a process sampler only after an explicit self-cpu selection."""
+    def __init__(self, mode):
+        self.mode = mode
+        self.reader = None
+        if mode == "self-cpu":
+            from tools.reactive_signal_demo import SelfCPUReader
+            self.reader = SelfCPUReader()
+
+    def read(self, t):
+        return self.reader.read() if self.reader is not None else demo_channels(self.mode, t)
 
 
 def replay_frame(session, scene, cols, rows, stamp, modulation=1, demo="none"):
@@ -194,6 +210,7 @@ def _renderer(args):
 
 def _hud(out, cols, first_row, lines):
     for index, line in enumerate(lines):
+        line = "".join(c if 32 <= ord(c) < 127 else "?" for c in line)
         text = line.encode("ascii", "replace")[:cols].ljust(cols, b" ")
         out.write(("\x1b[%d;1H\x1b[48;2;10;16;25m\x1b[38;2;192;211;220m" %
                    (first_row + index)).encode("ascii") + text)
@@ -202,9 +219,12 @@ def _hud(out, cols, first_row, lines):
 
 def run_terminal(session, args, server=None):
     scene, transport, speed, mod = args.scene, 0.0, args.speed, args.modulation
+    fade_time = 0.0
     paused, hud, autoplay = False, args.hud, args.autoplay
     layer_index, parameter_index, message = 0, 0, ""
+    last_hud, hud_time = None, -1.0
     renderer, fade, decoder = _renderer(args), Crossfade(), KeyDecoder()
+    signal_input = SignalInput(args.demo)
     scene_started = time.perf_counter()
     last_shape = None
     with terminal_mode() as read:
@@ -213,12 +233,14 @@ def run_terminal(session, args, server=None):
         while True:
             start = time.perf_counter()
             dt, last = min(.1, max(0, start - last)), start
+            display_dirty = False
             if not paused:
                 transport += dt * speed
+                fade_time += dt
             if transport >= 9_999_000:
                 session.reset()
                 transport = 0.0
-                fade.begin(start)
+                fade.begin(fade_time)
             switch = 0
             for key in decoder.feed(read()):
                 if key in ("q", "\x03"):
@@ -231,6 +253,7 @@ def run_terminal(session, args, server=None):
                     speed = min(4, max(.05, speed + (.05 if key != "-" else -.05)))
                 elif key in ",.":
                     mod = min(2, max(0, mod + (.05 if key == "." else -.05)))
+                    display_dirty = True
                 elif key == "\t":
                     layer_index = (layer_index + 1) % len(session.doc["scenes"][scene]["layers"])
                 elif key in "jk":
@@ -239,16 +262,19 @@ def run_terminal(session, args, server=None):
                     try:
                         value = session.edit(scene, layer_index, EDITABLE[parameter_index], 1 if key == "i" else -1)
                         message = "%s %.4f" % (EDITABLE[parameter_index], value)
+                        display_dirty = True
                     except ValueError as error:
                         message = str(error)
                 elif key == "r":
-                    fade.begin(start)
+                    fade.begin(fade_time)
                     session.reset()
                     transport = 0.0
+                    display_dirty = True
                 elif key in ("h", "?"):
                     hud = not hud
                     renderer.invalidate()
                     out.write(b"\x1b[2J")
+                    last_hud = None
                 elif key == "a":
                     autoplay = 0 if autoplay else 45
                     scene_started = start
@@ -265,10 +291,11 @@ def run_terminal(session, args, server=None):
             if autoplay and not paused and start - scene_started >= autoplay:
                 switch += 1
             if switch:
-                fade.begin(start)
+                fade.begin(fade_time)
                 scene = (scene + switch) % len(session.doc["scenes"])
                 layer_index = 0
                 scene_started = start
+                display_dirty = True
             width, height = shutil.get_terminal_size((120, 40))
             cols = max(1, min(width, args.cols))
             reserve = 2 if hud and height >= 4 else 0
@@ -279,11 +306,18 @@ def run_terminal(session, args, server=None):
                 fade.origin = None
                 out.write(b"\x1b[2J")
                 last_shape = shape
-            channels = demo_channels(args.demo, transport)
+                last_hud = None
+                display_dirty = True
+            channels = signal_input.read(transport)
             if server is not None:
                 channels.update(server.snapshot())
-            rgb = session.render(scene, cols, rows, transport, mod, channels)
-            rgb = fade.apply(rgb, start)
+            if paused and not display_dirty and fade.last is not None:
+                rgb = fade.last
+            else:
+                if paused:
+                    fade.origin = None
+                rgb = session.render(scene, cols, rows, transport, mod, channels)
+                rgb = fade.apply(rgb, fade_time)
             packet = renderer.render(rgb)
             if packet:
                 out.write(packet)
@@ -295,20 +329,24 @@ def run_terminal(session, args, server=None):
                     "PAUSED" if paused else "playing", layer_index + 1, p, value,
                     renderer.mode, len(packet))
                 line2 = "[] scene Space pause +/- speed ,. depth Tab layer jk parameter ui edit r reset h HUD a tour c colour s save q quit"
-                _hud(out, cols, rows + 1, (line1, message or line2))
+                lines = (line1, message or line2)
+                if lines != last_hud and (last_hud is None or start - hud_time >= .25):
+                    _hud(out, cols, rows + 1, lines)
+                    last_hud, hud_time = lines, start
             out.flush()
             time.sleep(max(0, 1 / args.fps - (time.perf_counter() - start)))
 
 
 def headless(session, args):
     renderer = _renderer(args)
+    signal_input = SignalInput(args.demo)
     timings, byte_counts = [], []
     digest = hashlib.sha256()
     for frame in range(args.frames):
         t = frame / args.fps * args.speed
         start = time.perf_counter()
         rgb = session.render(args.scene, args.cols, args.rows, t, args.modulation,
-                             demo_channels(args.demo, t))
+                             signal_input.read(t))
         packet = renderer.render(rgb)
         timings.append((time.perf_counter() - start) * 1000)
         byte_counts.append(len(packet))
@@ -334,14 +372,16 @@ def parser():
     p.add_argument("--rows", type=int, default=60, help="terminal row cap or offline height (1..200)")
     p.add_argument("--speed", type=float, default=1)
     p.add_argument("--modulation", type=float, default=1)
-    p.add_argument("--colour", choices=("truecolor", "ansi256", "ansi16"), default="truecolor")
+    p.add_argument("--colour", choices=("truecolor", "ansi256", "ansi16"), default="ansi256")
     p.add_argument("--levels", type=int, default=64, help="truecolour quantization levels per channel (2..256)")
     p.add_argument("--threshold", type=int, default=2, help="maximum skipped per-channel change from emitted colour")
-    p.add_argument("--bandwidth", type=float, default=0, help="optional KiB/s packet budget; 0 disables the cap")
+    p.add_argument("--bandwidth", type=float, default=0,
+                   help="KiB/s field-packet budget (HUD/control bytes excluded); 0 disables the cap")
     p.add_argument("--hud", action="store_true")
     p.add_argument("--autoplay", type=float, default=0, help="seconds per composition; 0 is manual")
     p.add_argument("--save-to", type=Path, default=Path("reactive-session.json"))
-    p.add_argument("--demo", choices=("none", "synthetic", "recorded"), default="none")
+    p.add_argument("--demo", choices=("none", "synthetic", "recorded", "self-cpu"), default="none",
+                   help="explicit synthetic/replay input or this renderer process\'s CPU use")
     p.add_argument("--headless", action="store_true")
     p.add_argument("--frames", type=int, default=120)
     p.add_argument("--report", type=Path)
@@ -361,6 +401,11 @@ def _number(value, lo, hi, name):
         raise ValueError("%s must be %s..%s" % (name, lo, hi))
 
 
+def console_text(value):
+    return "".join(c if ord(c) >= 32 and not 127 <= ord(c) <= 159
+                   else "\\x%02x" % ord(c) for c in str(value))
+
+
 def main(argv=None):
     p = parser()
     args = p.parse_args(argv)
@@ -376,14 +421,20 @@ def main(argv=None):
             _number(value, lo, hi, name)
         if 0 < args.autoplay < 2:
             raise ValueError("autoplay must be 0 or at least 2 seconds")
+        if args.web and args.demo == "self-cpu":
+            raise ValueError("--demo self-cpu samples the native renderer; use it without --web")
+        if args.control and (args.headless or args.ppm or args.list):
+            raise ValueError("--control requires interactive terminal or browser mode")
         session = ReactiveSession(load_document(args.document))
         if not 0 <= args.scene < len(session.doc["scenes"]):
             raise ValueError("invalid composition")
         if args.list:
             for i, scene in enumerate(session.doc["scenes"]):
-                print("%02d  %s" % (i, scene["name"]))
+                print("%02d  %s" % (i, console_text(scene["name"])))
             return 0
         if args.ppm:
+            if args.demo == "self-cpu":
+                raise ValueError("self-cpu is live telemetry; use interactive/headless mode or an explicitly recorded signal")
             write_ppm(args.ppm, replay_frame(session, args.scene, args.cols, args.rows,
                                            args.time, args.modulation, args.demo))
             return 0
@@ -400,18 +451,23 @@ def main(argv=None):
         if args.token_file:
             with args.token_file.open("r", encoding="ascii") as handle:
                 token = handle.read(257).strip()
-            if not 16 <= len(token) <= 128:
-                raise ValueError("token file must contain 16..128 ASCII characters")
+            if not 24 <= len(token) <= 128:
+                raise ValueError("token file must contain 24..128 ASCII characters")
         if args.web or args.control:
             with ControlServer(port=args.port, token=token, control_enabled=args.control,
-                               static_root=ROOT if args.web else None) as server:
-                print("PlasmaTerm loopback: " + server.url + "/instrument-web/reactive.html", flush=True)
+                               static_root=ROOT if args.web else None,
+                               catalogue=session.doc if args.web else None) as server:
+                browser_url = server.url + "/instrument-web/reactive.html?" + urlencode(
+                    {"scene": args.scene, "demo": args.demo})
+                print("PlasmaTerm loopback: " + server.url, flush=True)
+                if args.web:
+                    print("Browser evaluator: " + browser_url, flush=True)
                 if args.control:
                     print("Control explicitly enabled. Bearer token: " + server.token, flush=True)
                     print("Packets expire after two seconds; no telemetry is collected automatically.", flush=True)
                 if args.web:
                     if args.open:
-                        webbrowser.open(server.url + "/instrument-web/reactive.html")
+                        webbrowser.open(browser_url)
                     deadline = time.monotonic() + args.serve_seconds if args.serve_seconds else None
                     try:
                         while deadline is None or time.monotonic() < deadline:
@@ -423,8 +479,10 @@ def main(argv=None):
         else:
             run_terminal(session, args)
         return 0
+    except KeyboardInterrupt:
+        return 130
     except (OSError, ValueError, RuntimeError) as error:
-        p.error(str(error))
+        p.error(console_text(str(error)))
     return 2
 
 

@@ -7,7 +7,10 @@ export const MAX_DOCUMENT_BYTES = 1000000;
 const exact = (o, keys) => o !== null && typeof o === "object" && !Array.isArray(o)
   && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k));
 const text = (s, length) => typeof s === "string" && [...s].length >= 1
-  && [...s].length <= length && !/[\x00-\x1f\x7f-\x9f]/.test(s);
+  && [...s].length <= length && [...s].every(c => {
+    const n=c.codePointAt(0);
+    return n>=32 && !(n>=127 && n<=159) && !(n>=0xd800 && n<=0xdfff);
+  });
 
 export function validateDocument(doc) {
   if (doc?.version === 1) return validateV1(doc);

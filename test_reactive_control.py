@@ -133,12 +133,32 @@ class ControlHTTPTests(unittest.TestCase):
         self.assertEqual(self.request(path="/README.md")[0], 404)
         self.assertEqual(self.request(path="/%2e%2e/.git/config")[0], 404)
 
+    def test_invalid_absolute_request_target_is_gracefully_refused(self):
+        # http.client refuses this URL before sending; exercise the wire parser.
+        raw = ("GET http://[ HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nConnection: close\r\n\r\n" % self.server.port).encode()
+        with socket.create_connection(("127.0.0.1", self.server.port), timeout=3) as connection:
+            connection.sendall(raw)
+            chunks = []
+            while True:
+                chunk = connection.recv(2048)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+        response = b"".join(chunks)
+        self.assertIn(b" 400 ", response.split(b"\r\n")[0])
+
     def test_duplicate_headers_are_not_accepted(self):
         body = json.dumps(packet()).encode()
         raw = ("POST /v1/control HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nHost: attacker.invalid\r\nAuthorization: Bearer %s\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n" % (self.server.port, TOKEN, len(body))).encode() + body
         with socket.create_connection(("127.0.0.1", self.server.port), timeout=3) as connection:
             connection.sendall(raw)
-            response = connection.recv(2048)
+            chunks = []
+            while True:
+                chunk = connection.recv(2048)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+            response = b"".join(chunks)
         self.assertIn(b" 403 ", response.split(b"\r\n")[0])
         self.assertEqual(self.server.snapshot(), {})
 
@@ -171,6 +191,40 @@ class ControlHTTPTests(unittest.TestCase):
         self.assertEqual(headers["Access-Control-Allow-Origin"], origin)
         self.assertNotEqual(headers["Access-Control-Allow-Origin"], "*")
         self.assertEqual(self.request("OPTIONS", "/v1/control", headers={"Origin": origin}, auth=False)[0], 204)
+
+
+    def test_custom_catalogue_override_is_bounded_copied_and_one_asset_only(self):
+        from reactive_document import load_document
+        from plasma_instrument import ROOT
+        catalogue = load_document(ROOT / "instrument-v1.json")
+        catalogue["scenes"][0]["name"] = "Custom override"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "instrument-v1.json").write_text('{"bundled":"unchanged"}')
+            (root / "README.md").write_text("not served")
+            self.server.close()
+            self.server = ControlServer(token=TOKEN, static_root=root, catalogue=catalogue).start()
+            catalogue["scenes"][0]["name"] = "Caller changed this later"
+            status, _, body = self.request(path="/instrument-v2.json", auth=False)
+            self.assertEqual(status, 200)
+            served = json.loads(body)
+            self.assertEqual(served["version"], 1)
+            self.assertEqual(served["scenes"][0]["name"], "Custom override")
+            self.assertEqual(json.loads(self.request(path="/instrument-v1.json", auth=False)[2]), {"bundled": "unchanged"})
+            self.assertEqual(self.request(path="/README.md", auth=False)[0], 404)
+            self.assertEqual(self.request(path="/custom.json", auth=False)[0], 404)
+            self.assertEqual(self.request(path="/../instrument-v2.json", auth=False)[0], 404)
+        with self.assertRaises(ValueError):
+            ControlServer(catalogue={"version": 9})
+        with self.assertRaisesRegex(ValueError, "exceeds"):
+            ControlServer(catalogue={"too_large": "x" * 1_000_001})
+        v2 = load_document()
+        v2["scenes"][0]["name"] = "Custom v2"
+        self.server.close()
+        self.server = ControlServer(token=TOKEN, catalogue=v2).start()
+        status, _, body = self.request(path="/instrument-v2.json", auth=False)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["scenes"][0]["name"], "Custom v2")
 
     def test_bind_scope_tokens_and_origins(self):
         for kwargs in (dict(host="0.0.0.0"), dict(host="::"), dict(token="short"), dict(port=True),

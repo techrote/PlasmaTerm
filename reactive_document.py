@@ -1,6 +1,7 @@
 """Strict, shared document boundary for the opt-in v2 instrument."""
 from pathlib import Path
 import json
+import math
 import re
 import plasma_instrument
 from reactive_fields import validate_layers
@@ -12,14 +13,19 @@ ROOT = Path(__file__).resolve().parent
 
 def _text(value, limit):
     return (isinstance(value, str) and 1 <= len(value) <= limit
-            and all(ord(c) >= 32 and not 127 <= ord(c) <= 159 for c in value))
+            and all(ord(c) >= 32 and not 127 <= ord(c) <= 159
+                    and not 0xd800 <= ord(c) <= 0xdfff for c in value))
+
+
+def _integer(value):
+    return type(value) in (int, float) and math.isfinite(value) and int(value) == value
 
 
 def validate_document(doc):
     if isinstance(doc, dict) and type(doc.get("version")) is int and doc["version"] == 1:
         return plasma_instrument.validate(doc)
     if (not isinstance(doc, dict) or set(doc) != {"version", "palettes", "scenes"}
-            or type(doc["version"]) is not int or doc["version"] != 2):
+            or not _integer(doc["version"]) or doc["version"] != 2):
         raise ValueError("unsupported instrument document")
     palettes, scenes = doc["palettes"], doc["scenes"]
     if not isinstance(palettes, dict) or not 1 <= len(palettes) <= 64:
@@ -40,7 +46,7 @@ def validate_document(doc):
         names.add(scene["name"])
         if not _text(scene["description"], 512):
             raise ValueError("invalid composition description")
-        if type(scene["seed"]) is not int or not 0 <= scene["seed"] <= 0xffffffff:
+        if not _integer(scene["seed"]) or not 0 <= scene["seed"] <= 0xffffffff:
             raise ValueError("composition seed must be uint32")
         validate_layers(scene["layers"], palettes)
         validate_scene_modulation(scene["modulation"], scene["layers"])
@@ -51,7 +57,7 @@ def _unique(pairs):
     result = {}
     for name, value in pairs:
         if name in result:
-            raise ValueError("duplicate JSON key: " + name)
+            raise ValueError("duplicate JSON key: " + repr(name))
         result[name] = value
     return result
 

@@ -34,6 +34,12 @@ dynamics object with any subset of the following keys. Omitted values use these
 defaults; unknown keys, booleans, non-finite values and out-of-range values are
 rejected.
 
+V2 integral values accept finite JSON numbers such as 2.0 when mathematically
+integral; booleans are rejected. Seeds are normalized to unsigned 32-bit integer
+values before hashing. Names are limited to 64 Unicode codepoints, with lone
+surrogates rejected consistently in both runtimes. These admission rules do
+not change the preserved v1 validator.
+
 | Dynamics key | Default | Range | Used by |
 | --- | ---: | ---: | --- |
 | memory | 0.92 | 0 to 0.995 | Flow/feedback retention; membrane damping |
@@ -188,8 +194,12 @@ cross-runtime RGB comparisons including lattice upsampling.
 An initial local implementation passed eleven Python tests and the JavaScript
 suite, with 80 complete RGB frames across sixteen kinds having zero maximum
 channel difference. That run preceded the later fractional-readout and
-state-cache refinements. Those results are historical development evidence,
-not qualification of the reconstructed final source: the repository workflow
-must rerun the complete current source, recording its commit and output.
+state-cache refinements. After recovery, the revised source passed fifteen
+Python tests and the JavaScript suite, including 140 complete cross-runtime
+RGB comparisons with zero maximum channel difference. The source blob IDs and
+execution details are recorded in reactive-fields-execution.json. The separate
+embedded V8 report records an earlier bounded-scope run and retains its own
+source identity. The repository workflow additionally qualifies the integrated
+application and delivered catalogue against its final commit.
 No Windows Terminal, browser presentation, or physical-display FPS claim
 follows from numerical tests.

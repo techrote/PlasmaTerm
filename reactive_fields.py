@@ -24,6 +24,17 @@ SIM_MAX_COLS, SIM_MAX_ROWS, MAX_STATES = 128, 64, 8
 TAU = 2 * math.pi
 
 
+def _integer(value, lo, hi):
+    if type(value) not in (int, float) or not lo <= value <= hi or not math.isfinite(value) or int(value) != value:
+        raise ValueError("invalid bounded integer")
+    return int(value)
+
+
+def _text(value):
+    return (isinstance(value, str) and 1 <= len(value) <= 64 and
+            not any(0xD800 <= ord(c) <= 0xDFFF for c in value))
+
+
 def validate_layers(layers, palettes):
     """Validate the field-owned part of a v2 scene without changing the document."""
     if not isinstance(layers, list) or not 1 <= len(layers) <= 4:
@@ -49,13 +60,14 @@ def validate_layers(layers, palettes):
 
 
 def _validate_fields(doc):
-    if not isinstance(doc, dict) or type(doc.get("version")) is not int or doc["version"] != 2:
+    if not isinstance(doc, dict):
         raise ValueError("unsupported reactive field document")
+    _integer(doc.get("version"), 2, 2)
     palettes, scenes = doc.get("palettes"), doc.get("scenes")
     if not isinstance(palettes, dict) or not 1 <= len(palettes) <= 64:
         raise ValueError("invalid palette count")
     for name, colors in palettes.items():
-        if not isinstance(name, str) or not 1 <= len(name) <= 64 or not isinstance(colors, list) or not 2 <= len(colors) <= 256:
+        if not _text(name) or not isinstance(colors, list) or not 2 <= len(colors) <= 256:
             raise ValueError("invalid palette")
         if not all(isinstance(c, str) and re.fullmatch("[0-9A-Fa-f]{6}", c) for c in colors):
             raise ValueError("invalid RGB")
@@ -64,9 +76,9 @@ def _validate_fields(doc):
     for scene in scenes:
         if not isinstance(scene, dict):
             raise ValueError("invalid scene")
-        seed = scene.get("seed", 0)
-        if type(seed) is not int or not 0 <= seed <= 0xffffffff:
-            raise ValueError("seed must be a uint32")
+        if "name" in scene and not _text(scene["name"]):
+            raise ValueError("invalid scene name")
+        _integer(scene.get("seed", 0), 0, 0xffffffff)
         validate_layers(scene.get("layers"), palettes)
     return doc
 
@@ -236,6 +248,9 @@ class ReactiveEngine:
     def __init__(self, doc):
         self.legacy = Engine(copy.deepcopy(doc)) if isinstance(doc, dict) and doc.get("version") == 1 else None
         self.doc = self.legacy.doc if self.legacy else copy.deepcopy(_validate_fields(doc))
+        if not self.legacy:
+            for scene in self.doc["scenes"]:
+                scene["seed"] = _integer(scene.get("seed", 0), 0, 0xffffffff)
         self.tables = {name: palette_table(colors) for name, colors in self.doc["palettes"].items()}
         self.states = OrderedDict()
         self.clocks = OrderedDict()
@@ -305,8 +320,8 @@ class ReactiveEngine:
             return self.legacy.render(scene, cols, rows, t, modulation)
         bounded(t, 0, 1e7)
         bounded(modulation, 0, 2)
-        if type(scene) is not int or not 0 <= scene < len(self.doc["scenes"]):
-            raise ValueError("invalid scene")
+        scene = _integer(scene, 0, len(self.doc["scenes"]) - 1)
+        cols, rows = _integer(cols, 1, 400), _integer(rows, 1, 200)
         x, y = coordinates(cols, rows)
         actual_layers = self.doc["scenes"][scene]["layers"] if layers is None else validate_layers(layers, self.doc["palettes"])
         if len(actual_layers) != len(self.doc["scenes"][scene]["layers"]):

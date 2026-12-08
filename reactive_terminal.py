@@ -171,8 +171,6 @@ class TerminalRenderer:
                 break
             chunks.extend((cup, colour, b" " * size))
             used += overhead + size
-            actual[start:start + size] = key
-            actual_rgb[start:start + size] = target_rgb[start:start + size]
             emitted += size
             cursor = start + size
             last_colour = key
@@ -181,6 +179,13 @@ class TerminalRenderer:
                 break
         chunks.append(END)
         result = b"".join(chunks) if emitted else b""
+        # Emission consumes a prefix of the rotated changed-cell index list.
+        # Update the actual-screen cache in two bounded vector operations;
+        # per-colour-run NumPy slice assignments dominate fine truecolour IO.
+        if emitted:
+            delivered = indices[:emitted]
+            actual[delivered] = target[delivered]
+            actual_rgb[delivered] = target_rgb[delivered]
         self.total_bytes += len(result)
         self.stats = dict(frame_bytes=len(result), changed_cells=requested,
                           updated_cells=emitted, pending_cells=requested - emitted,

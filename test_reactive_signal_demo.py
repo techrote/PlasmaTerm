@@ -68,6 +68,25 @@ class SignalDemoTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 demo.validate_url(url)
 
+    def test_capture_limit_is_replayable_and_refuses_before_writing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "capture.json"
+            config = demo.default_recording()
+            demo.save_recording(path, config)
+            player = demo.load_recording(path)
+            self.assertEqual(set(player.evaluate(0, [{}])[1]["signals"]), {"energy", "kick", "tilt"})
+            path.unlink()
+            with patch.object(demo, "MAX_RECORDING_BYTES", 100):
+                with self.assertRaisesRegex(ValueError, "exceeds 1 MB"):
+                    demo.save_recording(path, config)
+            self.assertFalse(path.exists())
+            error = io.StringIO()
+            with contextlib.redirect_stderr(error):
+                result = demo.main(["--mode", "synthetic", "--seconds", "100", "--rate", "30", "--record-to", str(path)])
+            self.assertEqual(result, 2)
+            self.assertIn("could exceed 1 MB", error.getvalue())
+            self.assertFalse(path.exists())
+
     def test_preview_is_token_free_and_machine_readable(self):
         output = subprocess.check_output([sys.executable, "tools/reactive_signal_demo.py", "--preview"], cwd=ROOT)
         packets = [json.loads(line) for line in output.splitlines()]
@@ -80,7 +99,7 @@ class SignalDemoTests(unittest.TestCase):
             destination = Path(directory) / "self-cpu-recording-v1.json"
             output = io.StringIO()
             with patch.dict(os.environ, {"PLASMATERM_CONTROL_TOKEN": TOKEN}), contextlib.redirect_stdout(output):
-                result = demo.main(["--mode", "self-cpu", "--url", server.url, "--seconds", ".24",
+                result = demo.main(["--mode", "self-cpu", "--url", server.url, "--seconds", ".5",
                                     "--rate", "20", "--record-to", str(destination)])
             self.assertEqual(result, 0)
             self.assertNotIn(TOKEN, output.getvalue())
@@ -93,6 +112,21 @@ class SignalDemoTests(unittest.TestCase):
             values = player.evaluate(0, [{}])[1]["signals"]
             self.assertEqual(set(values), {"cpu"})
             self.assertTrue(-1 <= values["cpu"] <= 1)
+            evidence_dir = os.environ.get("PLASMATERM_EVIDENCE_DIR")
+            if evidence_dir:
+                evidence = Path(evidence_dir)
+                evidence.mkdir(parents=True, exist_ok=True)
+                (evidence / "self-cpu-recording-v1.json").write_text(json.dumps(capture, indent=2) + "\n", encoding="utf-8")
+                provenance = {
+                    "source": "explicit own-process CPU time / elapsed wall time",
+                    "synthetic": False,
+                    "normalized_range": [-1, 1],
+                    "duration_seconds": capture["signals"][0]["duration"],
+                    "samples": len(capture["signals"][0]["points"]),
+                    "hardware_acceptance": False,
+                    "purpose": "recorded loopback telemetry smoke test; not host-wide utilization",
+                }
+                (evidence / "self-cpu-recording-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
             error = io.StringIO()
             with contextlib.redirect_stderr(error):
                 self.assertEqual(demo.main(["--mode", "self-cpu", "--record-to", str(destination)]), 2)

@@ -1,5 +1,14 @@
 **PlasmaTerm** is a lightweight real-time generative plasma visualizer with a minimal, keyboard-driven interface. The rendered viewport acts as the primary interaction surface, avoiding conventional menus and persistent UI.
 
+## Experimental reactive instrument
+
+The REACTIVE-005 candidate adds 24 authored multilayer compositions, stateful fields,
+modulation, incremental terminal rendering and a browser authoring surface. Run
+`python plasma_reactive.py --hud` or `python plasma_reactive.py --web --open --port 0`.
+See [the evaluator guide](docs/reactive-visual-instrument-005.md) for portable Windows
+delivery, controls, reactive demonstrations and qualification. The original entry
+points below remain available unchanged.
+
 **PlasmaTerm is developed targetting Windows Terminal. And has only been tested in Windows Terminal**
 
 **Web Demo, less performant, but portable. Based on frozen v0.1a.**

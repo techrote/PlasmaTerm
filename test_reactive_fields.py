@@ -65,6 +65,35 @@ class ReactiveFieldTests(unittest.TestCase):
         self.doc["scenes"][0]["layers"][0]["f"] = float("nan")
         np.testing.assert_array_equal(a, engine.render(0, 32, 16, 0))
 
+    def test_v2_integral_numbers_and_unicode_names(self):
+        doc = copy.deepcopy(self.doc)
+        doc["version"] = 2.0
+        for scene in doc["scenes"]:
+            scene["seed"] = float(scene["seed"])
+        engine = ReactiveEngine(doc)
+        np.testing.assert_array_equal(engine.render(0.0, 32.0, 16.0, 0),
+                                      ReactiveEngine(self.doc).render(0, 32, 16, 0))
+        for seed in (True, 1.5, float("inf"), -1, 2 ** 32, 10 ** 1000):
+            bad = copy.deepcopy(doc)
+            bad["scenes"][0]["seed"] = seed
+            with self.assertRaises(ValueError):
+                ReactiveEngine(bad)
+        name = "\U0001f30c" * 64
+        doc["palettes"][name] = doc["palettes"].pop("ink")
+        for scene in doc["scenes"]:
+            scene["name"] = name
+            scene["layers"][0]["palette"] = name
+        ReactiveEngine(doc).render(0, 32, 16, 0)
+        for name in ("\U0001f30c" * 65, "\ud800", "\udfff"):
+            bad = copy.deepcopy(self.doc)
+            bad["scenes"][0]["name"] = name
+            with self.assertRaises(ValueError):
+                ReactiveEngine(bad)
+            bad = copy.deepcopy(self.doc)
+            bad["palettes"][name] = bad["palettes"].pop("ink")
+            with self.assertRaises(ValueError):
+                ReactiveEngine(bad)
+
     def test_repeat_and_reset_deterministic(self):
         for scene in range(len(KINDS)):
             engine = ReactiveEngine(self.doc)

@@ -16,6 +16,7 @@ let cols=120,rows=40,wantedCols=120,wantedRows=40,lastFrame=null,lastCols=120,la
 let renderMs=0,renderAverage=0,overBudget=0,underBudget=0,lastDiagnostics={signals:{},clamped:0};
 let histories=new Map(),lastSignalSample=-1,edited=false,errorCount=0,ready=false;
 let external={connected:false,token:"",channels:{},stale:true,age_ms:null,sequence:null,failures:0},pollTimer=null,pollAbort=null;
+let controlGeneration=0;
 let demoMode="off",demoStart=0,recordedDemo=null,demoRequest=0;
 let mediaRecorder=null,recordTimer=null;
 
@@ -34,7 +35,7 @@ function download(blob,name){
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 function exportDocument(){if(doc)download(new Blob([JSON.stringify(doc,null,2)+"\n"],{type:"application/json"}),"plasmaterm-reactive.json");}
-function captureMorph(){if(lastFrame)morph={rgb:lastFrame.slice(),cols:lastCols,rows:lastRows,elapsed:0};}
+function captureMorph(){if(paused){morph=null;return;}if(lastFrame)morph={rgb:lastFrame.slice(),cols:lastCols,rows:lastRows,elapsed:0};}
 function ensureReactive(){
  if(doc.version===2)return;
  const candidate=clone(doc);candidate.version=2;
@@ -75,7 +76,7 @@ function updateSceneUI(){
  renderLayerEditor();renderModulationEditor();
 }
 function togglePause(){
- paused=!paused;dirty=true;lastAnimation=null;pendingDt=0;
+ paused=!paused;dirty=!paused;lastAnimation=null;pendingDt=0;
  $("pause").textContent=paused?"Play ":"Pause ";$("pause").append(element("kbd","", "Space"));
  $("play-state").textContent=paused?"PAUSED":"RUNNING";status(paused?"Motion paused. Field controls remain editable.":"Motion resumed.");
 }
@@ -105,7 +106,7 @@ function numberRow(label,value,bounds,step,onchange,range=true){
 const LABELS={f:"Frequency",rate:"Motion",angle:"Angle",phase:"Phase",warp:"Warp",sym:"Symmetry",weight:"Blend",cycle:"Colour drift",depth:"Internal depth",lfo:"Internal LFO",couple:"Coupling"};
 const STEPS={f:.1,rate:.01,angle:.01,phase:.05,warp:.01,sym:1,weight:.01,cycle:.001,depth:.01,lfo:.01,couple:.01};
 function editLayer(key,value){
- const scene=currentScene(),layers=clone(scene.layers);layers[layerIndex][key]=value;validateLayers(layers,doc.palettes);scene.layers=layers;markEdited();
+ const scene=currentScene(),layers=clone(scene.layers);layers[layerIndex][key]=value;validateLayers(layers,doc.palettes);scene.layers=layers;if(doc.version===1)render=compileReactive(doc);markEdited();
 }
 function renderLayerEditor(){
  const scene=currentScene();layerIndex=clamp(layerIndex,0,scene.layers.length-1);
@@ -156,7 +157,7 @@ function renderSource(source,index){
   card.append(element("p","fine-print",source.points.length+" editable samples · "+source.duration+" seconds · "+(source.loop?"looping":"holds final value")+". Full curve points are available in Document."));
   card.append(selectionRow("Curve",["linear","smooth"],source.interpolation,value=>sourceUpdate(index,"interpolation",value)));
  }else if(source.type==="external"){
-  const row=element("label","full-label","Channel"),input=element("input");input.type="text";input.value=source.channel;input.maxLength=32;input.style.width="100%";input.style.background="#19232d";input.style.color="inherit";input.style.border="1px solid #354250";input.style.padding="5px";
+  const row=element("label","full-label","Channel"),input=element("input");input.type="text";input.value=source.channel;input.maxLength=48;input.style.width="100%";input.style.background="#19232d";input.style.color="inherit";input.style.border="1px solid #354250";input.style.padding="5px";
   input.onchange=()=>{try{sourceUpdate(index,"channel",input.value)}catch(e){status(e.message,true);input.value=source.channel}};row.append(input);card.append(row);numeric("fallback",[-1,1],.01);
  }else if(source.type==="parameter"){
   card.append(element("p","fine-print","Reads base layer "+(source.layer+1)+" · "+source.parameter+". Edit advanced relationships in Document."));
@@ -190,7 +191,7 @@ function renderModulationEditor(){
  const config=modConfig();$("source-count").textContent=String(config.signals.length);
  $("sources").replaceChildren(...config.signals.map(renderSource));if(!config.signals.length)$("sources").append(element("p","empty-state","Add a signal to make parameters evolve together."));
  $("routes").replaceChildren(...config.routes.map(renderRoute));if(!config.routes.length)$("routes").append(element("p","empty-state","Route a source to a layer parameter. Base values remain editable."));
- $("add-route").disabled=!config.signals.length||config.routes.length>=64;$("add-source").disabled=config.signals.length>=32;
+ $("add-route").disabled=!config.signals.length||config.routes.length>=32;$("add-source").disabled=config.signals.length>=16;
  $("signal-summary").textContent=config.signals.length+" sources · "+config.routes.length+" routes";
 }
 
@@ -202,7 +203,7 @@ function activeChannels(){
  if(demoMode==="recorded"&&recordedDemo)return recordedDemo(Math.max(0,t-demoStart),[{}]).signals;
  return external.connected&&!external.stale?external.channels:{};
 }
-async function chooseDemo(value){
+async function chooseDemo(value,options={}){
  const request=++demoRequest;
  try{
   if(value!=="off")disconnectControl();
@@ -213,44 +214,60 @@ async function chooseDemo(value){
    const candidate=compileModulation(JSON.parse(text));if(request!==demoRequest)return;recordedDemo=candidate;
   }
   if(request!==demoRequest)return;demoMode=value;demoStart=t;
-  if(value!=="off"){const index=doc.scenes.findIndex(s=>s.name==="Spectral Relay");if(index>=0)selectScene(index);}
+  if(value!=="off"&&options?.selectTarget!==false){const index=doc.scenes.findIndex(s=>s.name==="Spectral Relay");if(index>=0)selectScene(index);}
   dirty=true;$("input-demo").value=value;
-  status(value==="synthetic"?"Explicit synthetic energy, 90 BPM kick and tilt signals drive Spectral Relay.":value==="recorded"?"Playing a 12-second recorded synthetic signal fixture; the final value is held. Reset restarts it.":"Demo signals off. External routes use their declared fallbacks.");
+  status(value==="synthetic"?"Explicit synthetic energy, 90 BPM kick and tilt signals drive "+currentScene().name+".":value==="recorded"?"Playing a 12-second recorded synthetic signal fixture; the final value is held. Reset restarts it.":"Demo signals off. External routes use their declared fallbacks.");
  }catch(e){if(request===demoRequest){demoMode="off";$("input-demo").value="off";status(e.message,true);}}
 }
 function disconnectControl(){
+ controlGeneration++;
  if(pollTimer)clearTimeout(pollTimer);if(pollAbort)pollAbort.abort();pollTimer=null;pollAbort=null;
  external={connected:false,token:"",channels:{},stale:true,age_ms:null,sequence:null,failures:0};
  $("control-token").value="";$("control-connect").textContent="Connect local input";$("control-status").textContent="No connection";$("external-badge").textContent="Off";
 }
-async function pollControl(){
- if(!external.connected)return;
- if(document.hidden){pollTimer=setTimeout(pollControl,1000);return;}
+async function pollControl(generation=controlGeneration){
+ if(!external.connected||generation!==controlGeneration)return;
+ if(document.hidden){pollTimer=setTimeout(()=>pollControl(generation),1000);return;}
  const controller=new AbortController();pollAbort=controller;const timeout=setTimeout(()=>controller.abort(),1500);
  try{
   const response=await fetch("/v1/signals",{headers:{Authorization:"Bearer "+external.token},cache:"no-store",signal:controller.signal,credentials:"omit"});
   if(!response.ok)throw new Error("Local control returned "+response.status);
   const text=await response.text();if(text.length>16384)throw new Error("Control response is too large");
   const payload=JSON.parse(text);if(payload.version!==1||typeof payload.stale!=="boolean")throw new Error("Unsupported control response");
-  const channels=validateChannels(payload.channels);if(!external.connected)return;
+  const channels=validateChannels(payload.channels);if(!external.connected||generation!==controlGeneration)return;
+  if(payload.control_enabled===false){disconnectControl();$("control-status").textContent="The evaluator receiver is disabled. Enable control explicitly in its launcher.";status("Local receiver is disabled.");return;}
   external.channels=payload.stale?{}:channels;external.stale=payload.stale;external.age_ms=payload.age_ms;external.sequence=payload.sequence;external.failures=0;
   $("external-badge").textContent=payload.stale?"Stale":"Live";
   $("control-status").textContent=payload.stale?"No recent signal; declared fallbacks are active.":"Sequence "+payload.sequence+" · "+Object.keys(channels).length+" channels · "+Math.round(payload.age_ms||0)+" ms old";
   if(!paused)dirty=true;
  }catch(e){
-  if(!external.connected)return;external.channels={};external.stale=true;external.failures++;
+  if(!external.connected||generation!==controlGeneration)return;external.channels={};external.stale=true;external.failures++;
   $("external-badge").textContent="Stale";$("control-status").textContent=e.message;
   if(external.failures>=3){disconnectControl();$("control-status").textContent="Disconnected after three failed polls. "+e.message;status("Local input disconnected; fallback values remain active.",true);return;}
  }finally{clearTimeout(timeout);if(pollAbort===controller)pollAbort=null;}
- if(external.connected)pollTimer=setTimeout(pollControl,100);
+ if(external.connected&&generation===controlGeneration)pollTimer=setTimeout(()=>pollControl(generation),100);
 }
 function connectControl(){
  if(external.connected){disconnectControl();status("Local input disconnected.");return;}
  const token=$("control-token").value.trim();if(!token){status("Paste the token printed by the local control server.",true);return;}
  if(!["127.0.0.1","localhost","[::1]"].includes(location.hostname)){status("Live input is available only from a loopback evaluator address.",true);return;}
- demoMode="off";demoRequest++;$("input-demo").value="off";
+ demoMode="off";demoRequest++;controlGeneration++;$("input-demo").value="off";
  external={connected:true,token,channels:{},stale:true,age_ms:null,sequence:null,failures:0};$("control-token").value="";$("control-connect").textContent="Disconnect local input";$("external-badge").textContent="Connecting";
  status("Local input enabled explicitly. Waiting for validated channels.");pollControl();
+}
+
+
+async function applyBootstrap(){
+ const parameters=new URL(location.href).searchParams;
+ for(const key of ["scene","demo"])if(parameters.getAll(key).length>1)throw new Error("Repeated startup option: "+key);
+ const sceneText=parameters.get("scene"),demoText=parameters.get("demo")??"none";
+ if(sceneText!==null&&(!/^(0|[1-9][0-9]{0,2})$/.test(sceneText)||Number(sceneText)>=doc.scenes.length))throw new Error("Startup scene must be an index from 0 to "+(doc.scenes.length-1));
+ if(!["none","synthetic","recorded"].includes(demoText))throw new Error("Startup demo must be none, synthetic or recorded");
+ if(sceneText!==null)selectScene(Number(sceneText));
+ if(demoText!=="none"){
+  await chooseDemo(demoText,{selectTarget:sceneText===null});
+  if(demoMode!==demoText)throw new Error("The requested "+demoText+" demonstration could not be loaded");
+ }
 }
 
 function paint(rgb){
@@ -308,9 +325,9 @@ function tick(now){
  const start=performance.now();
  try{
   const scene=currentScene(),evaluated=modulators[current](t,scene.layers,activeChannels());lastDiagnostics=evaluated;
-  let rgb=render(current,cols,rows,t,depth,evaluated.layers);
+  let rgb=render(current,cols,rows,t,depth,doc.version===1?null:evaluated.layers);
   if(morph){
-   morph.elapsed+=Math.min(.1,frameDt);const fraction=paused?1:Math.min(1,morph.elapsed/.8);
+   morph.elapsed+=Math.min(.1,frameDt);const fraction=Math.min(1,morph.elapsed/.8);
    const prior=morph.cols===cols&&morph.rows===rows?morph.rgb:resampleCells(morph.rgb,morph.cols,morph.rows,cols,rows);
    rgb=blendFrames(prior,rgb,fraction);if(fraction>=1)morph=null;
   }
@@ -332,7 +349,7 @@ $("resolution").onchange=chooseResolution;for(const id of ["fps","colour","level
 $("adaptive").onchange=()=>{if(!$("adaptive").checked)chooseResolution();};
 $("layer").onchange=()=>{layerIndex=Number($("layer").value);renderLayerEditor();};
 $("duplicate-layer").onclick=()=>{
- try{const layers=clone(currentScene().layers);if(layers.length>=4)return;layers.push(clone(layers[layerIndex]));layers.at(-1).weight=.25;validateLayers(layers,doc.palettes);currentScene().layers=layers;layerIndex=layers.length-1;markEdited("Layer duplicated at quarter strength.");updateSceneUI();}
+ try{const layers=clone(currentScene().layers);if(layers.length>=4)return;layers.push(clone(layers[layerIndex]));layers.at(-1).weight=.25;validateLayers(layers,doc.palettes);currentScene().layers=layers;if(doc.version===1)render=compileReactive(doc);layerIndex=layers.length-1;markEdited("Layer duplicated at quarter strength.");updateSceneUI();}
  catch(e){status(e.message,true);}
 };
 $("remove-layer").onclick=()=>{
@@ -340,7 +357,7 @@ $("remove-layer").onclick=()=>{
   const scene=currentScene();if(scene.layers.length<=1)return;const config=clone(modConfig());
   if(config.routes.some(r=>r.layer===layerIndex)||config.signals.some(s=>s.type==="parameter"&&s.layer===layerIndex))throw new Error("Remove routes and parameter sources for this layer first.");
   const layers=clone(scene.layers);layers.splice(layerIndex,1);for(const r of config.routes)if(r.layer>layerIndex)r.layer--;for(const s of config.signals)if(s.type==="parameter"&&s.layer>layerIndex)s.layer--;
-  validateLayers(layers,doc.palettes);validateSceneModulation(config,layers);scene.layers=layers;if(doc.version===2){scene.modulation=config;modulators[current]=compileModulation(config);}
+  validateLayers(layers,doc.palettes);validateSceneModulation(config,layers);scene.layers=layers;if(doc.version===2){scene.modulation=config;modulators[current]=compileModulation(config);}else render=compileReactive(doc);
   layerIndex=Math.min(layerIndex,layers.length-1);markEdited("Layer removed.");updateSceneUI();
  }catch(e){status(e.message,true);}
 };
@@ -419,6 +436,6 @@ window.plasmaReactive=Object.freeze({
 });
 try{
  const response=await fetch("../instrument-v2.json",{cache:"no-store"});if(!response.ok)throw new Error("Catalogue fetch failed: "+response.status);
- const text=await response.text();if(new TextEncoder().encode(text).length>1_000_000)throw new Error("Catalogue exceeds 1 MB");install(JSON.parse(text));
-}catch(e){status("Open using the local evaluator launcher, or import a valid document. "+e.message,true);}
+ const text=await response.text();if(new TextEncoder().encode(text).length>1_000_000)throw new Error("Catalogue exceeds 1 MB");install(JSON.parse(text));await applyBootstrap();
+}catch(e){paused=true;dirty=true;$("pause").textContent="Play";status("Open using the local evaluator launcher, or import a valid document. "+e.message,true);}
 requestAnimationFrame(tick);

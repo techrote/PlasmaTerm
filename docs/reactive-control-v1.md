@@ -143,6 +143,11 @@ The three sources are deliberately labelled:
 The Spectral Relay composition consumes energy, kick and tilt. Machine Garden
 consumes cpu. Both retain autonomous motion and explicit fallbacks.
 
+The native evaluator's explicit --demo self-cpu option samples its own renderer
+process with the same normalization. This makes Machine Garden respond to the
+instrument's computational load. It constructs no telemetry sampler unless
+that mode is selected, and does not measure other applications or host-wide CPU.
+
 Capture a permitted local session for later playback with:
 
 ~~~powershell
@@ -151,7 +156,11 @@ python tools/reactive_signal_demo.py --mode recorded --recording my-cpu-capture.
 ~~~
 
 The capture destination must not already exist. Recording is bounded to 4,096
-samples per channel and uses the same versioned recorded-signal representation.
+samples per channel and one megabyte for the complete readable JSON document,
+using the same versioned recorded-signal representation. The sender checks a
+conservative sample/channel estimate before acquisition and validates the final
+encoded size before creating a file. Oversized requests are refused explicitly;
+no samples are silently dropped to fit a file.
 No capture occurs without --record-to. The captured measurements depend on the
 machine and workload; no example telemetry file is represented as measured
 unless its acquisition actually ran.

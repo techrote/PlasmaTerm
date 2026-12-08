@@ -55,6 +55,27 @@ _MIME = {".html": "text/html; charset=utf-8", ".mjs": "text/javascript; charset=
          ".py": "text/plain; charset=utf-8", ".example": "text/plain; charset=utf-8"}
 
 
+def _encode_catalogue_override(catalogue):
+    """Take a bounded immutable snapshot of one explicitly supplied document."""
+    from reactive_document import MAX_DOCUMENT_BYTES, parse_document
+    if not isinstance(catalogue, dict):
+        raise ValueError("catalogue override must be an instrument document")
+    chunks, size = [], 0
+    encoder = json.JSONEncoder(ensure_ascii=True, allow_nan=False, separators=(",", ":"))
+    try:
+        for chunk in encoder.iterencode(catalogue):
+            size += len(chunk)  # ensure_ascii makes character and byte counts equal.
+            if size > MAX_DOCUMENT_BYTES:
+                raise ValueError("catalogue override exceeds 1,000,000 bytes")
+            chunks.append(chunk)
+    except (TypeError, RecursionError) as error:
+        raise ValueError("catalogue override is not bounded JSON") from error
+    encoded = "".join(chunks).encode("ascii")
+    # Parsing validates an independent snapshot; caller mutations cannot change it.
+    parse_document(encoded)
+    return encoded
+
+
 class ProtocolError(ValueError):
     def __init__(self, status, code):
         super().__init__(code)
@@ -176,7 +197,7 @@ class ControlServer:
     """
     def __init__(self, host="127.0.0.1", port=0, token=None, *, control_enabled=False,
                  static_root=None, expiry=DEFAULT_EXPIRY, clock=time.monotonic,
-                 allowed_origins=()):
+                 allowed_origins=(), catalogue=None):
         if host != "127.0.0.1":
             raise ValueError("control binds only to 127.0.0.1")
         if type(port) is not int or not 0 <= port <= 65535:
@@ -205,6 +226,7 @@ class ControlServer:
         if self.static_root is not None and not self.static_root.is_dir():
             raise ValueError("static root is not a directory")
         self.allowed_origins = origins
+        self._catalogue = None if catalogue is None else _encode_catalogue_override(catalogue)
         self.state = ControlState(expiry, clock)
         self._server, self._thread = None, None
 
@@ -282,7 +304,11 @@ class ControlServer:
             def do_GET(self):
                 if not self._guard():
                     return
-                parsed = urlsplit(self.path)
+                try:
+                    parsed = urlsplit(self.path)
+                except ValueError:
+                    self._error(400, "invalid_path")
+                    return
                 if parsed.scheme or parsed.netloc or parsed.fragment:
                     self._error(400, "invalid_path")
                     return
@@ -291,6 +317,9 @@ class ControlServer:
                         self._error(400, "query_not_supported")
                     elif self._guard(authenticate=True):
                         self._reply(200, owner.status())
+                    return
+                if parsed.path == "/instrument-v2.json" and owner._catalogue is not None:
+                    self._reply(200, owner._catalogue)
                     return
                 relative = STATIC_FILES.get(parsed.path)
                 if owner.static_root is None or relative is None:

@@ -176,6 +176,36 @@ class ModulationTests(unittest.TestCase):
                         self.assertAlmostEqual(value, b[name], places=10)
         print("Modulation cross-runtime: %d frames, %d signals, max delta %.3g" % (len(frames), len(cfg["signals"]), max_delta))
 
+    def test_integral_json_numbers_match_browser_admission(self):
+        cfg, layers = full_fixture()
+        cfg["version"] = 1.0
+        for signal in cfg["signals"]:
+            if signal["type"] == "lfo":
+                signal["seed"] = float(signal["seed"])
+            elif signal["type"] == "parameter":
+                signal["layer"] = float(signal["layer"])
+        for r in cfg["routes"]:
+            r["layer"] = float(r["layer"])
+        original = copy.deepcopy(cfg)
+        frames = [{"time": .25, "external": {}}]
+        payload = dict(config=cfg, layers=layers, frames=frames)
+        js = json.loads(subprocess.check_output(
+            ["node", "instrument-web/test-reactive-modulation.mjs", "--evaluate"],
+            input=json.dumps(payload).encode(), cwd=ROOT))[0]
+        engine = ModulationEngine(cfg)
+        resolved, diagnostics = engine.evaluate(.25, layers)
+        self.assertEqual(cfg, original)
+        for name, value in diagnostics["signals"].items():
+            self.assertAlmostEqual(value, js["signals"][name], places=10)
+        for a, b in zip(resolved, js["layers"]):
+            for name, value in a.items():
+                if isinstance(value, (int, float)):
+                    self.assertAlmostEqual(value, b[name], places=10)
+        self.assertTrue(all(type(r["layer"]) is int for r in engine.config["routes"]))
+        cfg["routes"][0]["layer"] = .5
+        with self.assertRaises(ValueError):
+            validate_modulation(cfg)
+
 
 if __name__ == "__main__":
     unittest.main()

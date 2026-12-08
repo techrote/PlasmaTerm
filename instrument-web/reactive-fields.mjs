@@ -11,6 +11,7 @@ const SIM_HZ=60, MAX_STEPS=8, SIM_MAX_COLS=128, SIM_MAX_ROWS=64, MAX_STATES=8, T
 const {sin,cos,hypot,atan2,exp,abs,floor,min,max,tanh}=Math;
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const object=o=>o!==null && typeof o==="object" && !Array.isArray(o);
+const nameOK=s=>typeof s==="string"&&Array.from(s).length>=1&&Array.from(s).length<=64&&!/[\uD800-\uDFFF]/u.test(s);
 const clamp=(v,a,b)=>max(a,min(b,v));
 function bounded(v,a,b){if(typeof v!=="number"||!Number.isFinite(v)||v<a||v>b)throw new Error("invalid bounded number");return v;}
 
@@ -33,11 +34,12 @@ function validateFields(doc){
   if(!object(doc)||doc.version!==2)throw new Error("unsupported reactive field document");
   if(!object(doc.palettes)||Object.keys(doc.palettes).length<1||Object.keys(doc.palettes).length>64)throw new Error("invalid palette count");
   for(const [name,colors] of Object.entries(doc.palettes)){
-    if(name.length<1||name.length>64||!Array.isArray(colors)||colors.length<2||colors.length>256||!colors.every(c=>typeof c==="string"&&/^[0-9a-fA-F]{6}$/.test(c)))throw new Error("invalid palette");
+    if(!nameOK(name)||!Array.isArray(colors)||colors.length<2||colors.length>256||!colors.every(c=>typeof c==="string"&&/^[0-9a-fA-F]{6}$/.test(c)))throw new Error("invalid palette");
   }
   if(!Array.isArray(doc.scenes)||doc.scenes.length<1||doc.scenes.length>64)throw new Error("invalid scene count");
   for(const scene of doc.scenes){
     if(!object(scene))throw new Error("invalid scene");
+    if(own(scene,"name")&&!nameOK(scene.name))throw new Error("invalid scene name");
     const seed=own(scene,"seed")?scene.seed:0;
     if(!Number.isInteger(seed)||seed<0||seed>0xffffffff)throw new Error("seed must be a uint32");
     validateLayers(scene.layers,doc.palettes);

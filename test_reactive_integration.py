@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import numpy as np
 from plasma_instrument import Engine
-from plasma_reactive import Crossfade, KeyDecoder, ReactiveSession, demo_channels, main, replay_frame
+from plasma_reactive import Crossfade, KeyDecoder, ReactiveSession, SignalInput, demo_channels, main, replay_frame
 from reactive_document import load_document, parse_document, save_document, validate_document
 from tools.build_reactive_catalogue import catalogue
 
@@ -149,6 +149,38 @@ class ReactiveIntegrationTests(unittest.TestCase):
         for name in paths:
             expected=subprocess.check_output(["git","show",donor+":"+name],cwd=ROOT)
             self.assertEqual((ROOT/name).read_bytes(),expected,name)
+
+    def test_integral_v2_numbers_and_unicode_scalar_admission(self):
+        doc=deepcopy(self.doc)
+        doc["version"]=2.0
+        doc["scenes"][0]["seed"]=501.0
+        doc["scenes"][0]["name"]="Moon "+chr(0x1f319)
+        ReactiveSession(doc).render(0,16,8,0)
+        doc["scenes"][0]["name"]="invalid "+chr(0xd800)
+        with self.assertRaises(ValueError):
+            validate_document(doc)
+
+    def test_no_telemetry_sampler_without_explicit_selection(self):
+        with patch("tools.reactive_signal_demo.SelfCPUReader") as sampler:
+            for mode in ("none","synthetic","recorded"):
+                SignalInput(mode).read(.5)
+            sampler.assert_not_called()
+            sampler.return_value.read.return_value={"cpu":.25}
+            self.assertEqual(SignalInput("self-cpu").read(.5),{"cpu":.25})
+            sampler.assert_called_once_with()
+
+    def test_long_escape_payload_never_becomes_a_keyboard_command(self):
+        decoder=KeyDecoder()
+        self.assertEqual(decoder.feed("\x1b]0;"+"x"*70+"sq\x07"),[])
+        self.assertEqual(decoder.feed("\x1b["+"1"*80),[])
+        self.assertEqual(decoder.feed("Aq"),["q"])
+
+    def test_terminal_interruption_and_diagnostics_are_safe(self):
+        with patch("plasma_reactive.run_terminal",side_effect=KeyboardInterrupt):
+            self.assertEqual(main([]),130)
+        with self.assertRaises(ValueError) as error:
+            parse_document('{"\\u001b[2J":0,"\\u001b[2J":1}')
+        self.assertNotIn("\x1b",str(error.exception))
 
 
 if __name__=="__main__":
