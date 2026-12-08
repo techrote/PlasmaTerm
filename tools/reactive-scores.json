@@ -1,0 +1,1988 @@
+{
+  "version": 1,
+  "defaults": {
+    "op": "mix",
+    "f": 7,
+    "rate": 0.26,
+    "angle": 0,
+    "phase": 0,
+    "warp": 0.25,
+    "sym": 4,
+    "weight": 1,
+    "cycle": 0.009,
+    "depth": 0.15,
+    "lfo": 0.027,
+    "couple": 0
+  },
+  "palettes": {
+    "Aurora": "061225 103958 178b91 58d6ac c2ecc8 597fc1 192649",
+    "Tidal": "061523 133c58 277a8a 80c9c2 e4e9d1 638fa2 172d50",
+    "Ember": "100b15 302335 77352c d56737 f9c278 b54b3e 36162a",
+    "Silk": "0b1424 273b63 686da3 b7add6 ede0dc 7196ad 223952",
+    "Estuary": "081b20 155253 3a8e80 bbbd85 e5a45e 9b573d 3e323b",
+    "Moon": "091421 283e55 678796 bdc7bd eae2c3 7c8995 293044",
+    "Cathedral": "100e24 31294f 6b5687 b699ad edd8b0 9a696b 382744",
+    "Prism": "071b28 1d6779 60c4c2 dadc8c e98260 9c4b83 353b7d",
+    "Clockwork": "161329 4b3854 9b6370 dfaf86 f5deae 6c958f 254a55",
+    "Contours": "081b20 235c62 75a49a d0c7a0 f4dfb8 9b795b 355853",
+    "Origami": "111a35 3d5680 8a9cbd d6c6b8 f0ab8b ae657e 4f386b",
+    "Lattice": "090e17 263843 697d7d b5c2b3 ebe6cc 718e93 263541",
+    "Mycelium": "03171e 064353 0d8895 5ddac5 cbf2d3 448b96 102e48",
+    "Porcelain": "151525 414559 879496 cdc5ae f0e2cc a9a8c6 484764",
+    "Ink": "080f26 132e54 286677 78aaa1 d4ceb1 795d8f 263056",
+    "Archive": "100d25 392660 895293 cf8bac f1cf9e 937b6a 403359",
+    "Membrane": "061a25 15546d 3d9fae a5d6d2 f1e6b6 818ba8 263954",
+    "Rift": "100f20 3e2441 9c4555 e58164 edc49a 776b91 292646",
+    "Pulse": "0c1729 23587e 49abbc b5e0cc f4cb8e b76867 393956",
+    "Relay": "13102c 3d3379 8171c0 c4d6c8 f0c684 cc7488 653e82",
+    "Weather": "081b28 244f68 5f8f9a abc5ba e4d3a0 9c926f 3a5363",
+    "Garden": "0b1d21 245347 65966a b9ca8a e8d5a2 998b74 3a5350",
+    "Transit": "080d1e 1d2e4f 476f83 8ca39b e3c399 a47670 3c3a56",
+    "Atlas": "101329 353860 787b9c c1b5b8 e9cf9e a27787 493756",
+    "Pearl": "121923 3b5261 8aa0a4 d3d7c8 f4e9d1 8796b2 303e60",
+    "Shadow": "030609 101924 273847 53616d 8d9697 344b58 101c2b"
+  },
+  "scenes": [
+    {
+      "name": "Aurora Loom",
+      "description": "Broad interacting wave curtains with drifting silk and a quiet advected undertow.",
+      "seed": 501,
+      "layers": [
+        {
+          "kind": "interference",
+          "palette": "Aurora",
+          "f": 4.7,
+          "rate": 0.19,
+          "angle": 0.45,
+          "warp": 0.45,
+          "sym": 3
+        },
+        {
+          "kind": "filament",
+          "palette": "Silk",
+          "f": 5.5,
+          "angle": 1.18,
+          "rate": -0.12,
+          "weight": 0.22,
+          "op": "add",
+          "couple": 0.45
+        },
+        {
+          "kind": "flow",
+          "palette": "Shadow",
+          "f": 4,
+          "rate": 0.16,
+          "weight": 0.25,
+          "op": "multiply",
+          "dynamics": {
+            "memory": 0.965,
+            "flow": 0.48,
+            "diffusion": 0.13,
+            "excitation": 0.3
+          }
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 501
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 501
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Tidal Glass",
+      "description": "Luminous submerged caustics carried across slow opposing currents.",
+      "seed": 502,
+      "layers": [
+        {
+          "kind": "flow",
+          "palette": "Tidal",
+          "f": 5.7,
+          "rate": 0.24,
+          "warp": 0.48,
+          "dynamics": {
+            "memory": 0.96,
+            "flow": 0.65
+          }
+        },
+        {
+          "kind": "caustic",
+          "palette": "Pearl",
+          "f": 8.4,
+          "rate": -0.19,
+          "angle": 0.4,
+          "weight": 0.21,
+          "op": "add",
+          "couple": 0.9
+        },
+        {
+          "kind": "radial",
+          "palette": "Tidal",
+          "f": 5,
+          "rate": 0.13,
+          "weight": 0.28,
+          "op": "multiply"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 502
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 502
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Ember Weather",
+      "description": "Retained embers curl through long diagonal smoke bands and a soft cellular veil.",
+      "seed": 503,
+      "layers": [
+        {
+          "kind": "feedback",
+          "palette": "Ember",
+          "f": 6.8,
+          "rate": 0.31,
+          "warp": 0.4,
+          "dynamics": {
+            "memory": 0.976,
+            "flow": -0.52,
+            "excitation": 0.36
+          }
+        },
+        {
+          "kind": "anisotropic",
+          "palette": "Rift",
+          "f": 10,
+          "angle": 0.73,
+          "rate": -0.2,
+          "weight": 0.23,
+          "couple": 0.7
+        },
+        {
+          "kind": "cellular",
+          "palette": "Shadow",
+          "f": 3.5,
+          "rate": 0.15,
+          "weight": 0.18,
+          "op": "mask"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 503
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 503
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Noctilucent Silk",
+      "description": "Fine luminous fibres cross a wide, almost still indigo interference field.",
+      "seed": 504,
+      "layers": [
+        {
+          "kind": "filament",
+          "palette": "Silk",
+          "f": 5,
+          "angle": 1.35,
+          "rate": 0.17,
+          "warp": 0.22,
+          "depth": 0.3
+        },
+        {
+          "kind": "interference",
+          "palette": "Moon",
+          "f": 3.8,
+          "sym": 5,
+          "rate": -0.11,
+          "weight": 0.34,
+          "couple": 0.8
+        },
+        {
+          "kind": "radial",
+          "palette": "Shadow",
+          "f": 2.8,
+          "rate": 0.07,
+          "weight": 0.2,
+          "op": "multiply"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 504
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 504
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Copper Estuary",
+      "description": "Green tidal channels bend around copper contours, with slow asymmetric eddies.",
+      "seed": 505,
+      "layers": [
+        {
+          "kind": "flow",
+          "palette": "Estuary",
+          "f": 8,
+          "angle": -0.55,
+          "rate": 0.22,
+          "warp": 0.3,
+          "dynamics": {
+            "memory": 0.95,
+            "flow": -0.72
+          }
+        },
+        {
+          "kind": "caustic",
+          "palette": "Clockwork",
+          "f": 6.2,
+          "rate": -0.14,
+          "angle": 0.8,
+          "weight": 0.3,
+          "couple": 1.1
+        },
+        {
+          "kind": "angular",
+          "palette": "Estuary",
+          "f": 3.7,
+          "sym": 3,
+          "rate": 0.08,
+          "weight": 0.15,
+          "op": "add"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 505
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 505
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Moonlit Isobars",
+      "description": "Quiet contour bands cross broad wavefronts in blue-grey and warm moonlight.",
+      "seed": 506,
+      "layers": [
+        {
+          "kind": "harmonic",
+          "palette": "Moon",
+          "f": 6.5,
+          "angle": 0.25,
+          "rate": 0.16,
+          "warp": 0.2
+        },
+        {
+          "kind": "interference",
+          "palette": "Moon",
+          "f": 4.4,
+          "sym": 2,
+          "rate": -0.1,
+          "weight": 0.36,
+          "couple": 1.7
+        },
+        {
+          "kind": "caustic",
+          "palette": "Pearl",
+          "f": 3.5,
+          "rate": 0.09,
+          "weight": 0.12,
+          "op": "add"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 506
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 506
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Cathedral Fold",
+      "description": "Finite recursive arches open around a slow fivefold rose and harmonic tracery.",
+      "seed": 507,
+      "layers": [
+        {
+          "kind": "recursive",
+          "palette": "Cathedral",
+          "f": 5.2,
+          "sym": 5,
+          "rate": 0.16,
+          "warp": 0.38
+        },
+        {
+          "kind": "angular",
+          "palette": "Pearl",
+          "f": 7,
+          "sym": 5,
+          "rate": -0.1,
+          "weight": 0.25,
+          "op": "add",
+          "couple": 0.25
+        },
+        {
+          "kind": "fractal",
+          "palette": "Shadow",
+          "f": 4.4,
+          "angle": 0.3,
+          "rate": 0.08,
+          "weight": 0.3,
+          "op": "multiply"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 507
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 507
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Prismatic Engine",
+      "description": "Faceted interference planes and crossing ribs revolve inside a recursive aperture.",
+      "seed": 508,
+      "layers": [
+        {
+          "kind": "interference",
+          "palette": "Prism",
+          "f": 7.3,
+          "sym": 6,
+          "rate": 0.29,
+          "angle": 0.5,
+          "warp": 0.15
+        },
+        {
+          "kind": "cellular",
+          "palette": "Prism",
+          "f": 6.5,
+          "rate": -0.19,
+          "angle": -0.5,
+          "weight": 0.4,
+          "couple": 0.6
+        },
+        {
+          "kind": "recursive",
+          "palette": "Shadow",
+          "f": 4.2,
+          "sym": 3,
+          "rate": 0.12,
+          "weight": 0.25,
+          "op": "mask"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 508
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 508
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Clockwork Petals",
+      "description": "Warm articulated petals surround a softly driven vibrating surface.",
+      "seed": 509,
+      "layers": [
+        {
+          "kind": "angular",
+          "palette": "Clockwork",
+          "f": 5.2,
+          "sym": 7,
+          "rate": 0.22,
+          "warp": 0.3
+        },
+        {
+          "kind": "membrane",
+          "palette": "Pearl",
+          "f": 7.8,
+          "sym": 5,
+          "rate": -0.18,
+          "weight": 0.3,
+          "dynamics": {
+            "memory": 0.965,
+            "diffusion": 0.18,
+            "excitation": 0.45
+          }
+        },
+        {
+          "kind": "radial",
+          "palette": "Clockwork",
+          "f": 10.5,
+          "rate": 0.11,
+          "weight": 0.16,
+          "op": "add",
+          "couple": 1.1
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 509
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 509
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Topographic Echo",
+      "description": "Nested contour shelves drift beneath thin survey-like highlights.",
+      "seed": 510,
+      "layers": [
+        {
+          "kind": "recursive",
+          "palette": "Contours",
+          "f": 8.7,
+          "sym": 3,
+          "angle": -0.3,
+          "rate": 0.13,
+          "warp": 0.55
+        },
+        {
+          "kind": "harmonic",
+          "palette": "Contours",
+          "f": 3.3,
+          "rate": -0.09,
+          "weight": 0.27,
+          "couple": 1.8
+        },
+        {
+          "kind": "filament",
+          "palette": "Pearl",
+          "f": 7.2,
+          "angle": 0.42,
+          "rate": 0.14,
+          "weight": 0.15,
+          "op": "add"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 510
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 510
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Phase Origami",
+      "description": "Folded ribbons thread through four levels of recursion and translucent striations.",
+      "seed": 511,
+      "layers": [
+        {
+          "kind": "nested",
+          "palette": "Origami",
+          "f": 6.3,
+          "angle": 0.48,
+          "rate": 0.24,
+          "warp": 0.4
+        },
+        {
+          "kind": "recursive",
+          "palette": "Origami",
+          "f": 4.5,
+          "sym": 4,
+          "rate": -0.14,
+          "weight": 0.36,
+          "couple": 0.9
+        },
+        {
+          "kind": "anisotropic",
+          "palette": "Shadow",
+          "f": 9.5,
+          "angle": -0.62,
+          "rate": 0.12,
+          "weight": 0.25,
+          "op": "multiply"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 511
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 511
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Obsidian Lattice",
+      "description": "A restrained mineral lattice with silver nodes and drifting narrow bridges.",
+      "seed": 512,
+      "layers": [
+        {
+          "kind": "cellular",
+          "palette": "Lattice",
+          "f": 8.2,
+          "angle": 0.62,
+          "rate": 0.13,
+          "warp": 0.12
+        },
+        {
+          "kind": "interference",
+          "palette": "Shadow",
+          "f": 6.8,
+          "sym": 4,
+          "rate": -0.1,
+          "weight": 0.37,
+          "op": "multiply",
+          "couple": 0.7
+        },
+        {
+          "kind": "filament",
+          "palette": "Pearl",
+          "f": 6.4,
+          "angle": -0.55,
+          "rate": 0.16,
+          "weight": 0.2,
+          "op": "add"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 512
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 512
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Cyan Mycelium",
+      "description": "Seeded reaction cells grow within turquoise currents and fine branching light.",
+      "seed": 513,
+      "layers": [
+        {
+          "kind": "reaction",
+          "palette": "Mycelium",
+          "f": 7,
+          "rate": 0.12,
+          "warp": 0.22,
+          "dynamics": {
+            "diffusion": 0.2,
+            "feed": 0.036,
+            "kill": 0.06,
+            "excitation": 0.32
+          }
+        },
+        {
+          "kind": "filament",
+          "palette": "Mycelium",
+          "f": 4.5,
+          "rate": -0.14,
+          "angle": 0.8,
+          "weight": 0.28,
+          "couple": 0.9
+        },
+        {
+          "kind": "vortex",
+          "palette": "Shadow",
+          "f": 3.7,
+          "sym": 2,
+          "rate": 0.1,
+          "weight": 0.22,
+          "op": "multiply"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 513
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 513
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Porcelain Bloom",
+      "description": "Slow pale cellular blooms emerge inside gentle rounded interference lobes.",
+      "seed": 514,
+      "layers": [
+        {
+          "kind": "reaction",
+          "palette": "Porcelain",
+          "f": 5.2,
+          "rate": 0.14,
+          "warp": 0.12,
+          "dynamics": {
+            "diffusion": 0.18,
+            "feed": 0.022,
+            "kill": 0.052,
+            "excitation": 0.48
+          }
+        },
+        {
+          "kind": "caustic",
+          "palette": "Silk",
+          "f": 4.7,
+          "rate": -0.12,
+          "weight": 0.32,
+          "couple": 1.3
+        },
+        {
+          "kind": "angular",
+          "palette": "Pearl",
+          "f": 2.8,
+          "sym": 4,
+          "rate": 0.08,
+          "weight": 0.15,
+          "op": "add"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 514
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 514
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Ink Confluence",
+      "description": "Two persistent flowing layers meet in a dark blue reservoir of afterimages.",
+      "seed": 515,
+      "layers": [
+        {
+          "kind": "feedback",
+          "palette": "Ink",
+          "f": 7.7,
+          "rate": 0.22,
+          "angle": -0.35,
+          "warp": 0.5,
+          "dynamics": {
+            "memory": 0.983,
+            "flow": 0.8,
+            "excitation": 0.32
+          }
+        },
+        {
+          "kind": "flow",
+          "palette": "Tidal",
+          "f": 4.4,
+          "rate": -0.15,
+          "angle": 0.45,
+          "weight": 0.36,
+          "dynamics": {
+            "memory": 0.95,
+            "flow": -0.45,
+            "excitation": 0.45
+          }
+        },
+        {
+          "kind": "radial",
+          "palette": "Shadow",
+          "f": 3.8,
+          "rate": 0.11,
+          "weight": 0.28,
+          "op": "multiply",
+          "couple": 0.7
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 515
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 515
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Vortex Archive",
+      "description": "A violet spiral keeps traces of its earlier turns behind folded golden accents.",
+      "seed": 516,
+      "layers": [
+        {
+          "kind": "feedback",
+          "palette": "Archive",
+          "f": 9.5,
+          "sym": 5,
+          "rate": 0.28,
+          "warp": 0.42,
+          "dynamics": {
+            "memory": 0.976,
+            "flow": -1.1,
+            "diffusion": 0.1,
+            "excitation": 0.42
+          }
+        },
+        {
+          "kind": "vortex",
+          "palette": "Archive",
+          "f": 5.8,
+          "sym": 3,
+          "rate": -0.16,
+          "weight": 0.34,
+          "couple": 1
+        },
+        {
+          "kind": "recursive",
+          "palette": "Pearl",
+          "f": 4.2,
+          "sym": 3,
+          "rate": 0.1,
+          "weight": 0.14,
+          "op": "add"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 516
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 516
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sonorous Membrane",
+      "description": "Damped standing waves breathe across a surface of blue metal and pearl.",
+      "seed": 517,
+      "layers": [
+        {
+          "kind": "membrane",
+          "palette": "Membrane",
+          "f": 8.2,
+          "sym": 4,
+          "rate": 0.35,
+          "warp": 0.2,
+          "dynamics": {
+            "memory": 0.975,
+            "diffusion": 0.2,
+            "excitation": 0.65
+          }
+        },
+        {
+          "kind": "radial",
+          "palette": "Membrane",
+          "f": 6,
+          "rate": -0.18,
+          "weight": 0.35,
+          "couple": 0.8
+        },
+        {
+          "kind": "harmonic",
+          "palette": "Pearl",
+          "f": 3.8,
+          "angle": 0.65,
+          "rate": 0.12,
+          "weight": 0.18,
+          "op": "add"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 517
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 517
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Rift Current",
+      "description": "Long red currents tear around nested seams and luminous angled fissures.",
+      "seed": 518,
+      "layers": [
+        {
+          "kind": "flow",
+          "palette": "Rift",
+          "f": 8.8,
+          "rate": 0.31,
+          "angle": 0.8,
+          "warp": 0.55,
+          "dynamics": {
+            "memory": 0.965,
+            "flow": 1.2,
+            "excitation": 0.42
+          }
+        },
+        {
+          "kind": "nested",
+          "palette": "Ember",
+          "f": 5.8,
+          "angle": -0.3,
+          "rate": -0.2,
+          "weight": 0.32,
+          "couple": 1.1
+        },
+        {
+          "kind": "filament",
+          "palette": "Clockwork",
+          "f": 6.4,
+          "angle": 0.9,
+          "rate": 0.21,
+          "weight": 0.21,
+          "op": "add"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.019,
+            "phase": 0,
+            "seed": 518
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.013,
+            "phase": 0.31,
+            "seed": 518
+          }
+        ],
+        "routes": [
+          {
+            "source": "breath",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "wander",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Pulse Observatory",
+      "description": "An explicitly synthetic envelope excites a membrane while an independent slow orbit opens its petals.",
+      "seed": 519,
+      "layers": [
+        {
+          "kind": "membrane",
+          "palette": "Pulse",
+          "f": 7.5,
+          "rate": 0.3,
+          "sym": 5,
+          "warp": 0.3,
+          "dynamics": {
+            "memory": 0.97,
+            "excitation": 0.65
+          }
+        },
+        {
+          "kind": "angular",
+          "palette": "Pulse",
+          "f": 4.8,
+          "sym": 6,
+          "rate": -0.16,
+          "weight": 0.3,
+          "couple": 0.7
+        },
+        {
+          "kind": "interference",
+          "palette": "Pearl",
+          "f": 3.8,
+          "sym": 3,
+          "rate": 0.15,
+          "weight": 0.18,
+          "op": "add"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "pulse",
+            "type": "envelope",
+            "period": 2.4,
+            "attack": 0.18,
+            "decay": 0.42,
+            "sustain": 0.25,
+            "gate": 0.9,
+            "release": 0.9,
+            "phase": 0
+          },
+          {
+            "id": "orbit",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.017,
+            "phase": 0.1,
+            "seed": 7
+          }
+        ],
+        "routes": [
+          {
+            "source": "pulse",
+            "layer": 0,
+            "parameter": "phase",
+            "amount": 0.42,
+            "offset": 0,
+            "smoothing": 0.09
+          },
+          {
+            "source": "pulse",
+            "layer": 2,
+            "parameter": "weight",
+            "amount": 0.1,
+            "offset": 0,
+            "smoothing": 0.12
+          },
+          {
+            "source": "orbit",
+            "layer": 1,
+            "parameter": "angle",
+            "amount": 0.45,
+            "offset": 0,
+            "smoothing": 0.8
+          }
+        ]
+      }
+    },
+    {
+      "name": "Spectral Relay",
+      "description": "A future controller can shape warp, bloom and tilt through explicit normalized energy, kick and tilt channels.",
+      "seed": 520,
+      "layers": [
+        {
+          "kind": "interference",
+          "palette": "Relay",
+          "f": 6.6,
+          "sym": 4,
+          "rate": 0.21,
+          "warp": 0.4
+        },
+        {
+          "kind": "caustic",
+          "palette": "Prism",
+          "f": 5.3,
+          "rate": -0.15,
+          "weight": 0.28,
+          "couple": 1.2
+        },
+        {
+          "kind": "cellular",
+          "palette": "Shadow",
+          "f": 8.2,
+          "angle": 0.5,
+          "rate": 0.18,
+          "weight": 0.28,
+          "op": "multiply"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "energy",
+            "type": "external",
+            "channel": "energy",
+            "fallback": 0
+          },
+          {
+            "id": "kick",
+            "type": "external",
+            "channel": "kick",
+            "fallback": -0.6
+          },
+          {
+            "id": "tilt",
+            "type": "external",
+            "channel": "tilt",
+            "fallback": 0
+          },
+          {
+            "id": "drift",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.023,
+            "phase": 0,
+            "seed": 7
+          }
+        ],
+        "routes": [
+          {
+            "source": "energy",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.3,
+            "offset": 0,
+            "smoothing": 0.35
+          },
+          {
+            "source": "kick",
+            "layer": 1,
+            "parameter": "weight",
+            "amount": 0.16,
+            "offset": 0,
+            "smoothing": 0.12
+          },
+          {
+            "source": "tilt",
+            "layer": 2,
+            "parameter": "angle",
+            "amount": 0.55,
+            "offset": 0,
+            "smoothing": 0.7
+          },
+          {
+            "source": "drift",
+            "layer": 0,
+            "parameter": "phase",
+            "amount": 0.3,
+            "offset": 0,
+            "smoothing": 0.8
+          }
+        ]
+      }
+    },
+    {
+      "name": "Recorded Weather",
+      "description": "A 24-second authored recording steers rolling cloud fronts; replay is deterministic and contains no live weather data.",
+      "seed": 521,
+      "layers": [
+        {
+          "kind": "flow",
+          "palette": "Weather",
+          "f": 5,
+          "rate": 0.19,
+          "warp": 0.42,
+          "dynamics": {
+            "memory": 0.97,
+            "flow": 0.7
+          }
+        },
+        {
+          "kind": "filament",
+          "palette": "Pearl",
+          "f": 4.2,
+          "angle": 1,
+          "rate": -0.13,
+          "weight": 0.22,
+          "op": "add",
+          "couple": 0.4
+        },
+        {
+          "kind": "caustic",
+          "palette": "Shadow",
+          "f": 3,
+          "rate": 0.1,
+          "weight": 0.28,
+          "op": "multiply"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "weather",
+            "type": "recorded",
+            "duration": 24,
+            "loop": true,
+            "interpolation": "smooth",
+            "points": [
+              [
+                0,
+                -0.65
+              ],
+              [
+                2,
+                -0.4
+              ],
+              [
+                5,
+                0.1
+              ],
+              [
+                8,
+                0.8
+              ],
+              [
+                10,
+                0.35
+              ],
+              [
+                13,
+                -0.2
+              ],
+              [
+                16,
+                0.6
+              ],
+              [
+                19,
+                0.25
+              ],
+              [
+                22,
+                -0.7
+              ],
+              [
+                24,
+                -0.65
+              ]
+            ]
+          },
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.028,
+            "phase": 0.2,
+            "seed": 7
+          }
+        ],
+        "routes": [
+          {
+            "source": "weather",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.28,
+            "offset": 0,
+            "smoothing": 1
+          },
+          {
+            "source": "weather",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.8,
+            "offset": 0,
+            "smoothing": 0.9
+          },
+          {
+            "source": "breath",
+            "layer": 2,
+            "parameter": "weight",
+            "amount": 0.12,
+            "offset": 0,
+            "smoothing": 0.8
+          }
+        ]
+      }
+    },
+    {
+      "name": "Machine Garden",
+      "description": "Seeded cellular growth accepts an explicitly enabled process-CPU channel, with autonomous slow growth when disconnected.",
+      "seed": 522,
+      "layers": [
+        {
+          "kind": "reaction",
+          "palette": "Garden",
+          "f": 6.5,
+          "rate": 0.12,
+          "warp": 0.3,
+          "dynamics": {
+            "diffusion": 0.21,
+            "feed": 0.042,
+            "kill": 0.064,
+            "excitation": 0.44
+          }
+        },
+        {
+          "kind": "recursive",
+          "palette": "Contours",
+          "f": 4.8,
+          "sym": 3,
+          "rate": -0.11,
+          "weight": 0.3,
+          "couple": 0.8
+        },
+        {
+          "kind": "harmonic",
+          "palette": "Pearl",
+          "f": 3,
+          "angle": 0.55,
+          "rate": 0.09,
+          "weight": 0.12,
+          "op": "add"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "cpu",
+            "type": "external",
+            "channel": "cpu",
+            "fallback": 0
+          },
+          {
+            "id": "growth",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.016,
+            "phase": 0,
+            "seed": 522
+          },
+          {
+            "id": "joint",
+            "type": "combine",
+            "operation": "average",
+            "a": "cpu",
+            "b": "growth"
+          }
+        ],
+        "routes": [
+          {
+            "source": "joint",
+            "layer": 1,
+            "parameter": "phase",
+            "amount": 0.7,
+            "offset": 0,
+            "smoothing": 1.2
+          },
+          {
+            "source": "cpu",
+            "layer": 2,
+            "parameter": "weight",
+            "amount": 0.1,
+            "offset": 0,
+            "smoothing": 0.6
+          },
+          {
+            "source": "growth",
+            "layer": 0,
+            "parameter": "warp",
+            "amount": 0.17,
+            "offset": 0,
+            "smoothing": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "Night Transit",
+      "description": "Persistent lateral bands drift through slender lights; a long envelope creates a quiet arrival and departure.",
+      "seed": 523,
+      "layers": [
+        {
+          "kind": "feedback",
+          "palette": "Transit",
+          "f": 5.4,
+          "rate": 0.2,
+          "angle": 1.35,
+          "warp": 0.25,
+          "dynamics": {
+            "memory": 0.988,
+            "flow": 0.45,
+            "excitation": 0.28
+          }
+        },
+        {
+          "kind": "anisotropic",
+          "palette": "Transit",
+          "f": 7.8,
+          "angle": 0.18,
+          "rate": -0.13,
+          "weight": 0.32,
+          "couple": 0.65
+        },
+        {
+          "kind": "filament",
+          "palette": "Pearl",
+          "f": 9,
+          "angle": 0.14,
+          "rate": 0.22,
+          "weight": 0.18,
+          "op": "add"
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "arrival",
+            "type": "envelope",
+            "period": 32,
+            "attack": 5,
+            "decay": 4,
+            "sustain": 0.65,
+            "gate": 19,
+            "release": 11,
+            "phase": 0
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.011,
+            "phase": 0.3,
+            "seed": 523
+          }
+        ],
+        "routes": [
+          {
+            "source": "arrival",
+            "layer": 2,
+            "parameter": "weight",
+            "amount": 0.14,
+            "offset": 0,
+            "smoothing": 0.9
+          },
+          {
+            "source": "wander",
+            "layer": 0,
+            "parameter": "phase",
+            "amount": 0.5,
+            "offset": 0,
+            "smoothing": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "Afterimage Atlas",
+      "description": "Folded islands, retained currents and a cellular underlayer form an evolving four-layer closing composition.",
+      "seed": 524,
+      "layers": [
+        {
+          "kind": "recursive",
+          "palette": "Atlas",
+          "f": 5.6,
+          "sym": 4,
+          "rate": 0.16,
+          "warp": 0.35
+        },
+        {
+          "kind": "feedback",
+          "palette": "Archive",
+          "f": 6.8,
+          "rate": -0.14,
+          "weight": 0.32,
+          "dynamics": {
+            "memory": 0.977,
+            "flow": -0.6,
+            "excitation": 0.35
+          }
+        },
+        {
+          "kind": "reaction",
+          "palette": "Shadow",
+          "f": 4.2,
+          "rate": 0.1,
+          "weight": 0.2,
+          "op": "multiply",
+          "dynamics": {
+            "diffusion": 0.18,
+            "feed": 0.03,
+            "kill": 0.058,
+            "excitation": 0.3
+          }
+        },
+        {
+          "kind": "filament",
+          "palette": "Pearl",
+          "f": 4.6,
+          "angle": -0.45,
+          "rate": 0.12,
+          "weight": 0.13,
+          "op": "add",
+          "couple": 0.5
+        }
+      ],
+      "modulation": {
+        "version": 1,
+        "signals": [
+          {
+            "id": "breath",
+            "type": "lfo",
+            "wave": "sine",
+            "rate": 0.012,
+            "phase": 0,
+            "seed": 7
+          },
+          {
+            "id": "wander",
+            "type": "lfo",
+            "wave": "smooth_noise",
+            "rate": 0.009,
+            "phase": 0.2,
+            "seed": 524
+          },
+          {
+            "id": "base",
+            "type": "parameter",
+            "layer": 0,
+            "parameter": "warp"
+          },
+          {
+            "id": "linked",
+            "type": "combine",
+            "operation": "average",
+            "a": "breath",
+            "b": "base"
+          }
+        ],
+        "routes": [
+          {
+            "source": "linked",
+            "layer": 1,
+            "parameter": "warp",
+            "amount": 0.2,
+            "offset": 0,
+            "smoothing": 1.4
+          },
+          {
+            "source": "wander",
+            "layer": 0,
+            "parameter": "phase",
+            "amount": 0.65,
+            "offset": 0,
+            "smoothing": 1.8
+          },
+          {
+            "source": "breath",
+            "layer": 3,
+            "parameter": "weight",
+            "amount": 0.06,
+            "offset": 0,
+            "smoothing": 1
+          }
+        ]
+      }
+    }
+  ]
+}

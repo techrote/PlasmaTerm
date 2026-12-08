@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="color-scheme" content="dark">
+ <meta name="description" content="PlasmaTerm reactive visual instrument: evolving fields, layered colour and live modulation.">
+ <title>PlasmaTerm · Reactive instrument</title>
+ <link rel="stylesheet" href="./reactive.css">
+</head>
+<body>
+ <header class="masthead">
+  <a class="wordmark" href="./reactive.html" aria-label="PlasmaTerm reactive instrument"><span class="mark" aria-hidden="true">◌</span> PlasmaTerm <span class="version">REACTIVE / 005</span></a>
+  <nav aria-label="Instrument links"><a href="../browser-legacy/web/" target="_blank" rel="noopener">Original LUT studio ↗</a><button id="help" class="quiet">Keys <kbd>?</kbd></button><button id="fullscreen" class="quiet" aria-label="Fullscreen canvas">Fullscreen <kbd>F</kbd></button></nav>
+ </header>
+
+ <main class="workspace">
+  <aside class="catalogue" aria-label="Composition library">
+   <div class="section-heading"><h2>Compositions</h2><span id="scene-count" class="counter">—</span></div>
+   <p class="section-note">Choose a starting point.<br>Make it your own.</p>
+   <div id="compositions" class="composition-list"></div>
+   <div class="catalogue-foot"><span class="live-dot"></span> Local visual synthesis</div>
+  </aside>
+
+  <section class="instrument" aria-label="Visual performance">
+   <div class="scene-heading">
+    <div><div class="eyebrow" id="scene-number">COMPOSITION 01</div><h1 id="scene-title">Loading instrument…</h1><p id="scene-description">Preparing the field catalogue.</p></div>
+    <div class="scene-navigation"><button id="previous" class="square" aria-label="Previous composition" title="Previous composition [">←</button><button id="next" class="square" aria-label="Next composition" title="Next composition ]">→</button></div>
+   </div>
+   <label class="mobile-scene">Composition <select id="scene-select"></select></label>
+   <div class="stage" id="stage">
+    <canvas id="canvas" width="480" height="320" aria-label="Animated reactive composition"></canvas>
+    <div class="stage-top"><span id="cell-readout">120 × 40 cells</span><span id="play-state">RUNNING</span></div>
+    <div class="stage-bottom"><span id="layer-readout">— layers</span><span id="time-readout">00:00.0</span></div>
+   </div>
+   <div class="transport">
+    <button id="pause" class="primary" title="Space to pause">Pause <kbd>Space</kbd></button><button id="reset" title="Restart deterministic evolution">Reset <kbd>R</kbd></button>
+    <label class="slider-label">Speed <input id="speed" type="range" min="0.05" max="4" step="0.05" value="1"><output id="speed-value">1.00×</output></label>
+    <label class="slider-label">Depth <input id="depth" type="range" min="0" max="2" step="0.01" value="1"><output id="depth-value">1.00</output></label>
+   </div>
+   <div class="monitor">
+    <div class="section-heading"><h2>Modulation</h2><span id="signal-summary" class="counter">Autonomous</span></div>
+    <canvas id="signal-scope" width="640" height="76" aria-label="Recent modulation signals from minus one to one"></canvas>
+    <div id="signal-values" class="signal-values"></div>
+   </div>
+   <details class="presentation-panel">
+    <summary>Presentation <span id="performance-summary">Waiting for first frame</span></summary>
+    <div class="presentation-controls">
+     <label>Cell grid <select id="resolution"><option value="80,26">80 × 26 · light</option><option value="120,40" selected>120 × 40 · balanced</option><option value="160,52">160 × 52 · detailed</option><option value="200,66">200 × 66 · fine</option><option value="240,80">240 × 80 · dense</option></select></label>
+     <label>Submission cap <select id="fps"><option>15</option><option>24</option><option selected>30</option><option>40</option><option>60</option></select></label>
+     <label>Colour <select id="colour"><option value="truecolor">Truecolour</option><option value="ansi256">xterm 256</option><option value="ansi16">ANSI 16</option></select></label>
+     <label>Channel levels <select id="levels"><option>16</option><option>32</option><option selected>64</option><option>128</option><option>256</option></select></label>
+     <label>Render budget <select id="budget"><option value="8">8 ms</option><option value="16" selected>16 ms</option><option value="25">25 ms</option><option value="33">33 ms</option></select></label>
+     <label class="check-label"><input id="adaptive" type="checkbox"> Adapt cell grid to budget</label>
+    </div>
+    <p class="fine-print">Canvas colours match the native cell preview. ANSI 16 follows the conventional palette; terminal themes can differ. Timing describes software rendering and canvas submissions.</p>
+    <div class="capture-row"><button id="capture">Save PNG</button><button id="record">Record 8 s</button><span id="capture-status" role="status"></span></div>
+   </details>
+   <div id="status" class="status-line" role="status" aria-live="polite">Loading local catalogue…</div>
+  </section>
+
+  <aside class="inspector" aria-label="Composition authoring">
+   <div class="section-heading"><h2>Shape the scene</h2><span id="edited" class="counter">Preset</span></div>
+   <nav class="tabs" aria-label="Authoring panels"><button data-panel="fields" class="active" aria-pressed="true">Fields</button><button data-panel="modulation" aria-pressed="false">Signals</button><button data-panel="document" aria-pressed="false">Document</button></nav>
+
+   <section id="panel-fields" class="authoring-panel">
+    <label class="full-label">Layer <select id="layer"></select></label>
+    <div id="layer-form"></div>
+    <div class="button-row"><button id="duplicate-layer">Duplicate layer</button><button id="remove-layer" class="quiet">Remove</button></div>
+    <details class="palette-authoring"><summary>Palette anchors</summary><p class="fine-print">Two to 256 RGB hex colours. A complete 256-colour LUT is retained exactly.</p><textarea id="palette-anchors" rows="5" spellcheck="false" aria-label="Palette RGB anchors"></textarea><button id="apply-palette">Apply palette</button></details>
+   </section>
+
+   <section id="panel-modulation" class="authoring-panel" hidden>
+    <div class="subheading"><h3>Sources</h3><span id="source-count" class="counter">0</span></div>
+    <div id="sources"></div>
+    <div class="add-row"><select id="new-source-type" aria-label="New signal type"><option value="lfo">LFO</option><option value="envelope">Envelope</option><option value="recorded">Recorded curve</option><option value="external">External input</option></select><button id="add-source">Add source</button></div>
+    <div class="subheading"><h3>Routes</h3><button id="add-route" class="quiet">+ Route</button></div>
+    <div id="routes"></div>
+    <details class="external-panel"><summary>Loopback input <span id="external-badge">Off</span></summary><p class="fine-print">Connect explicitly to this evaluator’s local control server. The access token stays in this tab. No telemetry is collected here.</p><label class="full-label">Access token <input id="control-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the launch token"></label><button id="control-connect">Connect local input</button><output id="control-status">No connection</output></details>
+   </section>
+
+   <section id="panel-document" class="authoring-panel" hidden>
+    <p class="section-note">Preserve your composition, palettes and modulation together.</p>
+    <div class="button-row"><button id="export" class="primary">Export JSON</button><label class="file-button">Import JSON<input id="import" type="file" accept=".json,application/json"></label></div>
+    <details open><summary>Field document</summary><p class="fine-print">Validated on apply. Import supports the original field document and the reactive catalogue.</p><textarea id="document-editor" rows="22" spellcheck="false" aria-label="Editable instrument document"></textarea><div class="button-row"><button id="apply-document">Validate & apply</button><button id="refresh-document" class="quiet">Refresh</button></div></details>
+   </section>
+  </aside>
+ </main>
+
+ <dialog id="help-dialog"><button id="close-help" class="dialog-close" aria-label="Close keyboard help">×</button><div class="eyebrow">KEYBOARD FIRST</div><h2>Keep your hands on the instrument.</h2><dl class="shortcut-list"><dt>Space</dt><dd>Pause or resume motion</dd><dt>[ / ]</dt><dd>Previous / next composition</dd><dt>0–9</dt><dd>First ten compositions</dd><dt>+ / −</dt><dd>Increase / decrease speed</dd><dt>, / .</dt><dd>Decrease / increase modulation depth</dd><dt>R</dt><dd>Reset deterministic evolution</dd><dt>S</dt><dd>Export the editable document</dd><dt>F</dt><dd>Fullscreen canvas</dd><dt>?</dt><dd>Show this help</dd></dl><p class="fine-print">Shortcuts stay inactive while you edit a field. Reduced-motion preference starts the instrument paused. Hidden tabs suspend animation.</p><a href="../browser-legacy/web/" target="_blank" rel="noopener">Open the original LUT and colourway studio ↗</a></dialog>
+ <script type="module" src="./reactive-app.mjs"></script>
+</body>
+</html>

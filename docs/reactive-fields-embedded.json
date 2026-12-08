@@ -1,0 +1,17 @@
+{
+  "scope": "Embedded V8 execution of recovered module and JS test-suite logic; import bindings injected; Node file/CLI and v1 delegation section excluded",
+  "source_blob": "0bd79db4047e88e8a2c2c1aff4952914538f4cab",
+  "test_blob": "e7f7c2e8bc28635c56905e87f946f24706297abc",
+  "assertions": 115,
+  "pass": true,
+  "log": [
+    "Reactive JavaScript: 16 families, replay, fixed steps, fractional readout, bounded catch-up, kind edits, oscillator continuity and schema refusal PASS"
+  ],
+  "limitations": [
+    "No current Python cross-runtime rerun",
+    "No browser DOM/presentation check",
+    "No Node module-loader check",
+    "No physical terminal FPS claim"
+  ],
+  "executed_at_utc": "2026-12-08 23:20:56 UTC"
+}
