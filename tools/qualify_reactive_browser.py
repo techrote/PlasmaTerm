@@ -313,6 +313,86 @@ def main():
             report["artifacts"].append(video.name)
         else:
             report["video"] = {"status": "browser reports capture unsupported"}
+
+        # Observe submitted software frames from the running application. The
+        # rAF observer does not estimate a physical monitor's presentation rate.
+        # A requested rate is a cap; coarse browser scheduling may submit less.
+        report["pacing"] = []
+        for requested_rate in (24, 40):
+            page.locator("#fps").select_option(str(requested_rate))
+            page.wait_for_timeout(150)
+            pacing = page.evaluate("""(duration) => new Promise(resolve => {
+                const api=window.plasmaReactive, initial=api.snapshot();
+                const start=performance.now(), submissions=[], rafIntervals=[];
+                let previousTime=initial.time, previousRaf=null;
+                const summary=values=>{
+                    if(!values.length)return null;
+                    const sorted=[...values].sort((a,b)=>a-b);
+                    const quantile=p=>sorted[Math.ceil((sorted.length-1)*p)];
+                    return {count:values.length,min:sorted[0],median:quantile(.5),
+                            p95:quantile(.95),max:sorted.at(-1)};
+                };
+                function observe(now){
+                    const state=api.snapshot();
+                    if(previousRaf!==null)rafIntervals.push(now-previousRaf);
+                    previousRaf=now;
+                    if(state.time!==previousTime){
+                        submissions.push(now);previousTime=state.time;
+                    }
+                    if(now-start<duration){requestAnimationFrame(observe);return;}
+                    const elapsed=now-start, intervals=submissions.slice(1)
+                        .map((value,index)=>value-submissions[index]);
+                    resolve({requested_cap:Number(document.getElementById('fps').value),
+                        observed_seconds:elapsed/1000,submissions:submissions.length,
+                        observed_submissions_per_second:submissions.length*1000/elapsed,
+                        submission_interval_ms:summary(intervals),
+                        observer_raf_interval_ms:summary(rafIntervals),
+                        evolution_seconds:state.time-initial.time,
+                        render_average_ms:state.renderAverage,
+                        scene:state.name,cols:state.cols,rows:state.rows,
+                        method:'rAF observation of logical time changes; software submission only'});
+                }
+                requestAnimationFrame(observe);
+            })""", 2100)
+            report["pacing"].append(pacing)
+            check("animation remains live within the " + str(requested_rate) + " submissions/s cap",
+                  pacing["submissions"] >= 4
+                  and pacing["submissions"] <= math.ceil(pacing["observed_seconds"] * requested_rate) + 3,
+                  pacing)
+        page.locator("#fps").select_option("30")
+
+        # The canvas's intrinsic size is only the cell raster (480x320 at the
+        # default grid). Fullscreen must fit the viewport while preserving that
+        # raster's aspect ratio rather than leaving it at intrinsic pixel size.
+        if page.evaluate("document.fullscreenEnabled"):
+            page.locator("#fullscreen").click()
+            page.wait_for_function("document.fullscreenElement === document.getElementById('stage')")
+            fullscreen = page.evaluate("""() => {
+                const stage=document.getElementById('stage'),canvas=stage.querySelector('canvas');
+                const rect=element=>{
+                    const {x,y,width,height}=element.getBoundingClientRect();
+                    return {x,y,width,height};
+                };
+                return {status:'entered',viewport:{width:innerWidth,height:innerHeight},
+                        stage:rect(stage),canvas:rect(canvas),
+                        intrinsic:{width:canvas.width,height:canvas.height},
+                        object_fit:getComputedStyle(canvas).objectFit};
+            }""")
+            report["fullscreen"] = fullscreen
+            page.screenshot(path=str(args.out / "fullscreen-instrument.png"))
+            report["artifacts"].append("fullscreen-instrument.png")
+            check("fullscreen canvas fills available viewport with aspect-preserving fitting",
+                  abs(fullscreen["canvas"]["width"] - fullscreen["viewport"]["width"]) <= 1
+                  and abs(fullscreen["canvas"]["height"] - fullscreen["viewport"]["height"]) <= 1
+                  and fullscreen["object_fit"] == "contain"
+                  and fullscreen["intrinsic"]["width"] == snapshot()["cols"] * 4
+                  and fullscreen["intrinsic"]["height"] == snapshot()["rows"] * 8,
+                  fullscreen)
+            page.evaluate("document.exitFullscreen()")
+            page.wait_for_function("document.fullscreenElement === null")
+            check("fullscreen exit restores authoring controls", page.locator("#pause").is_visible())
+        else:
+            report["fullscreen"] = {"status": "browser reports fullscreen unsupported"}
         check("no uncaught browser errors", not report["page_errors"], report["page_errors"])
         check("no rendering errors after adversarial authoring", snapshot()["errorCount"] == 0)
         report["final_snapshot"] = snapshot()

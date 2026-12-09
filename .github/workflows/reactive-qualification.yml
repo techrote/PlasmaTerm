@@ -40,6 +40,8 @@ jobs:
           node instrument-web/test-reactive-presentation.mjs
           node instrument-web/test-reactive-catalogue.mjs
           python tools/build_reactive_catalogue.py --check
+      - name: Actual interactive source terminal session
+        run: python tools/qualify_terminal_session.py --out reactive-evidence/terminal
       - name: Preserved original browser authoring
         working-directory: browser-legacy
         run: |
@@ -64,6 +66,7 @@ jobs:
             reactive-delivery/*.zip
             reactive-delivery/*.txt
             reactive-delivery/SOURCE.json
+            reactive-delivery/terminal-evidence/
           if-no-files-found: warn
           retention-days: 30
   browser:
@@ -71,7 +74,7 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

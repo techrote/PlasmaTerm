@@ -182,6 +182,19 @@ class ReactiveIntegrationTests(unittest.TestCase):
             parse_document('{"\\u001b[2J":0,"\\u001b[2J":1}')
         self.assertNotIn("\x1b",str(error.exception))
 
+    def test_cli_bandwidth_never_silently_exceeds_selected_limit(self):
+        import contextlib
+        import io
+        with contextlib.redirect_stderr(io.StringIO()),self.assertRaises(SystemExit) as error:
+            main(["--headless","--bandwidth","1","--fps","40"])
+        self.assertEqual(error.exception.code,2)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(main(["--headless","--frames","4","--cols","20","--rows","10",
+                                   "--bandwidth","2.5","--fps","40"]),0)
+        report=json.loads(output.getvalue())
+        self.assertLessEqual(report["bytes_per_frame"],64)
+        self.assertLessEqual(report["terminal_stats"]["frame_bytes"],64)
+
 
 if __name__=="__main__":
     unittest.main()

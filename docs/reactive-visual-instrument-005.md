@@ -30,7 +30,8 @@ cycle colour modes. Truecolour remains available, including exact 256-level RGB.
 local port. **003-ORIGINAL-LEGACY.cmd** runs the unchanged original native program.
 
 The portable evaluator is a test candidate. Windows CI executes the frozen
-binary and re-extracted archive, but does not certify physical Windows Terminal
+binary and re-extracted archive, including keyboard input through Windows ConPTY,
+but does not certify physical Windows Terminal
 presentation, owner display throughput or subjective motion comfort.
 
 ## Run from source
@@ -105,6 +106,8 @@ python plasma_reactive.py --colour ansi256 --bandwidth 256 --cols 120 --rows 40
 
 The byte ceiling applies to field packets. Optional HUD and terminal lifecycle
 control bytes are outside that ceiling. The HUD is cached and rate-limited.
+An enabled budget must allow at least 64 bytes per submission (2.5 KiB/s at
+40 submissions per second); a smaller request is rejected rather than exceeded.
 Budgeted output retains actual emitted screen state and rotates pending work;
 it does not build an unbounded queue. A strict small budget can leave cells behind
 the current simulation, so it is an explicit quality tradeoff. No byte saving is
@@ -277,6 +280,7 @@ node instrument-web/test-reactive-fields.mjs
 node instrument-web/test-reactive-modulation.mjs
 node instrument-web/test-reactive-presentation.mjs
 node instrument-web/test-reactive-catalogue.mjs
+python tools/qualify_terminal_session.py --out reactive-evidence/terminal
 python qualify_reactive.py --out reactive-evidence --frames 120 --animations
 python tools/build_evaluator.py --out reactive-delivery
 ~~~
@@ -300,7 +304,12 @@ python tools/qualify_reactive_browser.py --browser firefox --out browser-evidenc
 The workflow checks out the PR head itself, records the Git commit/tree and
 individual runtime SHA-256 hashes, verifies preserved source custody, executes
 cross-runtime histories and packages source alongside binaries. It also executes
-the extracted Windows archive from a path containing spaces.
+the extracted Windows archive from a path containing spaces. Pseudoterminal
+sessions exercise pause/resume, an ordered composition/edit/save input batch,
+resize, colour changes, quit and Ctrl+C restoration. The source session uses a
+POSIX PTY on Linux and ConPTY on Windows; the extracted Windows executable is
+tested again through ConPTY. This verifies actual interactive process IO without
+claiming to measure physical screen presentation.
 
 The benchmark compares full truecolour, exact delta, approximate truecolour,
 fixed xterm256 and a capped-output mode using the same incoming RGB histories.
@@ -313,6 +322,11 @@ sheet, a simultaneous animated atlas and an MP4 when ffmpeg is available. Each
 sequence records its source identity, seed/document, 12-second pre-roll, 8-second
 capture, 15 Hz output rate and RGB digest. The captured excerpts repeat in GIF
 playback; they are not promised to form seamless mathematical loops.
+GIF timestamps use cumulative centisecond rounding so the encoded excerpt lasts
+eight seconds. A stable per-clip palette avoids independently quantizing each
+frame. Export spools native RGB to bounded temporary files and encodes one frame
+at a time; it does not retain all 24 movies in memory. Encoded dimensions, frame
+counts and durations are checked after writing.
 
 ## Admission and owner evaluation
 

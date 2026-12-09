@@ -12,6 +12,7 @@ import platform
 import shutil
 import statistics
 import subprocess
+import tempfile
 import time
 import numpy as np
 from plasma_instrument import serialize
@@ -103,75 +104,187 @@ def benchmark(doc,frames):
             print("Measured",cols,rows,doc["scenes"][scene]["name"],flush=True)
     return results
 
+def _file_sha256(path):
+    digest=hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for chunk in iter(lambda:stream.read(1024*1024),b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _gif_durations(frames,fps):
+    """Quantize cumulative timestamps, preserving the clip's total duration."""
+    if type(frames) is not int or not 1<=frames<=450 or type(fps) is not int or not 1<=fps<=100:
+        raise ValueError("bounded GIF frame count/rate required")
+    boundaries=[10*((i*100+fps//2)//fps) for i in range(frames+1)]
+    return [b-a for a,b in zip(boundaries,boundaries[1:])]
+
+
+def _gif_metadata(path,frames,size,duration_ms):
+    from PIL import Image
+    with Image.open(path) as image:
+        if image.size!=size or image.n_frames!=frames:
+            raise RuntimeError("encoded GIF dimensions/frame count differ from the rendered sequence")
+        durations=[]
+        for index in range(image.n_frames):
+            image.seek(index)
+            durations.append(image.info.get("duration",0))
+        if sum(durations)!=duration_ms or any(delay<=0 for delay in durations):
+            raise RuntimeError("encoded GIF timing differs from the rendered sequence")
+    return {"file":Path(path).name,"width":size[0],"height":size[1],"frames":frames,
+            "duration_ms":sum(durations),"mean_fps":1000*frames/sum(durations),
+            "frame_delay_ms":sorted(set(durations)),"sha256":_file_sha256(path)}
+
+
+def _write_streaming_gif(path,frame_at,frames,fps):
+    """Encode one frame at a time with a stable per-clip 256-colour palette."""
+    from PIL import Image,GifImagePlugin
+    durations=_gif_durations(frames,fps)
+    samples=[]
+    for index in sorted({0,frames//4,frames//2,3*frames//4,frames-1}):
+        frame=frame_at(index)
+        frame.thumbnail((384,510),Image.Resampling.NEAREST)
+        samples.append(frame)
+    sheet=Image.new("RGB",(sum(sample.width for sample in samples),max(sample.height for sample in samples)))
+    x=0
+    for sample in samples:
+        sheet.paste(sample,(x,0));x+=sample.width
+        sample.close()
+    palette=sheet.quantize(colors=256,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE)
+    sheet.close()
+    first=frame_at(0);size=first.size
+    with Path(path).open("wb") as stream:
+        for index in range(frames):
+            frame=first if index==0 else frame_at(index)
+            if frame.size!=size:
+                raise RuntimeError("animation frame dimensions changed")
+            indexed=frame.quantize(palette=palette,dither=Image.Dither.NONE)
+            frame.close()
+            if index==0:
+                for chunk in GifImagePlugin.getheader(indexed,info={"loop":0,"optimize":False})[0]:
+                    stream.write(chunk)
+            for chunk in GifImagePlugin.getdata(indexed,duration=durations[index],disposal=2):
+                stream.write(chunk)
+            indexed.close()
+        stream.write(b";")
+    palette.close()
+    return _gif_metadata(path,frames,size,sum(durations))
+
+
+def _spooled_frame(path,index,cols,rows,size):
+    from PIL import Image
+    length=cols*rows*3
+    with Path(path).open("rb") as stream:
+        stream.seek(index*length)
+        data=stream.read(length)
+    if len(data)!=length:
+        raise RuntimeError("incomplete RGB frame spool")
+    return Image.frombytes("RGB",(cols,rows),data).resize(size,Image.Resampling.NEAREST)
+
+
 def gallery(doc,out,seconds=8,preroll=12):
     from PIL import Image,ImageDraw,ImageFont
+    if type(seconds) is not int or not 1<=seconds<=30 or type(preroll) is not int or not 0<=preroll<=60:
+        raise ValueError("gallery capture/preroll outside bounded export limits")
+    if len(doc["scenes"])!=24:
+        raise ValueError("the delivered gallery must contain all 24 authored compositions")
+    source=source_identity()
     images=out/"animations";images.mkdir(parents=True,exist_ok=True)
     font=ImageFont.load_default(size=14)
     cols,rows,fps=96,36,15
-    tiles=[[] for _ in range(seconds*fps)]
+    frames=seconds*fps
     records=[];thumbnails=[]
-    for scene,spec in enumerate(doc["scenes"]):
-        session=ReactiveSession(doc)
-        saved=[];digest=hashlib.sha256();previous=None;temporal=[]
-        demo="synthetic" if scene==19 else "none"
-        for tick in range((preroll+seconds)*60):
-            stamp=tick/60
-            rgb=session.render(scene,cols,rows,stamp,external=demo_channels(demo,stamp))
-            if tick<preroll*60 or (tick-preroll*60)%4:
-                continue
-            digest.update(rgb.tobytes())
-            if previous is not None:
-                temporal.append(float(np.abs(rgb.astype(np.int16)-previous.astype(np.int16)).mean()))
-            previous=rgb.copy()
-            frame=Image.fromarray(rgb).resize((288,216),Image.Resampling.NEAREST)
-            saved.append(frame)
-            tile=Image.new("RGB",(192,170),"#0a101b")
-            tile.paste(frame.resize((192,144),Image.Resampling.NEAREST),(0,0))
-            ImageDraw.Draw(tile).text((5,149),"%02d  %s"%(scene+1,spec["name"]),font=font,fill="#d4e2eb")
-            tiles[len(saved)-1].append(tile)
-        slug=spec["name"].lower().replace(" ","-")
-        target=images/("%02d-%s.gif"%(scene+1,slug))
-        saved[0].save(target,save_all=True,append_images=saved[1:],duration=1000/fps,
-                      loop=0,optimize=False,disposal=2)
-        saved[0].save(images/("%02d-%s.png"%(scene+1,slug)))
-        thumbnails.append(saved[0])
-        records.append({"scene":scene,"name":spec["name"],"file":target.name,
-         "frames":len(saved),"fps":fps,"preroll_seconds":preroll,"capture_seconds":seconds,
-         "cols":cols,"rows":rows,"demo":demo,"rgb_sequence_sha256":digest.hexdigest(),
-         "mean_adjacent_frame_rgb_change":statistics.mean(temporal),
-         "gif_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),
-         "field_stats":session.engine.stats})
-        print("Exported",spec["name"],flush=True)
-    poster=Image.new("RGB",(1200,1600),"#0a101b");draw=ImageDraw.Draw(poster)
-    draw.text((20,16),"PLASMATERM / REACTIVE-005",font=ImageFont.load_default(size=26),fill="#daf1ed")
-    draw.text((20,55),"24 authored compositions / native cell RGB / 12 seconds from reset",font=font,fill="#91a9be")
-    for i,thumb in enumerate(thumbnails):
-        x,y=12+(i%4)*298,86+(i//4)*250
-        poster.paste(thumb,(x,y))
-        draw.text((x+2,y+221),"%02d  %s"%(i+1,doc["scenes"][i]["name"]),font=font,fill="#d4e2eb")
-    poster.save(out/"composition-atlas.png")
-    mosaics=[]
-    for frame_tiles in tiles:
-        image=Image.new("RGB",(768,1020),"#0a101b")
-        for i,tile in enumerate(frame_tiles):
-            image.paste(tile,((i%4)*192,(i//4)*170))
-        mosaics.append(image)
-    mosaics[0].save(out/"composition-atlas.gif",save_all=True,append_images=mosaics[1:],
-                    duration=1000/fps,loop=0,optimize=False,disposal=2)
-    ffmpeg=shutil.which("ffmpeg")
-    if ffmpeg:
-        process=subprocess.Popen([ffmpeg,"-hide_banner","-loglevel","error","-y",
-          "-f","rawvideo","-pix_fmt","rgb24","-s","768x1020","-r",str(fps),"-i","-",
-          "-an","-c:v","libx264","-preset","medium","-crf","19","-pix_fmt","yuv420p",
-          str(out/"composition-atlas.mp4")],stdin=subprocess.PIPE)
-        for image in mosaics:
-            process.stdin.write(image.tobytes())
-        process.stdin.close()
-        if process.wait(timeout=120):
-            raise RuntimeError("ffmpeg failed to encode the actual rendered frames")
+    with tempfile.TemporaryDirectory(prefix="render-spool-",dir=out) as temporary:
+        spool=Path(temporary);raw_paths=[]
+        for scene,spec in enumerate(doc["scenes"]):
+            session=ReactiveSession(doc)
+            digest=hashlib.sha256();previous=None;temporal=[];captured=0
+            demo="synthetic" if scene==19 else "none"
+            raw_path=spool/("%02d.rgb"%scene);raw_paths.append(raw_path)
+            with raw_path.open("wb") as stream:
+                for tick in range((preroll+seconds)*60):
+                    stamp=tick/60
+                    rgb=session.render(scene,cols,rows,stamp,external=demo_channels(demo,stamp))
+                    if tick<preroll*60 or (tick-preroll*60)%4:
+                        continue
+                    raw=rgb.tobytes();digest.update(raw);stream.write(raw);captured+=1
+                    if previous is not None:
+                        temporal.append(float(np.abs(rgb.astype(np.int16)-previous.astype(np.int16)).mean()))
+                    previous=rgb.copy()
+            if captured!=frames:
+                raise RuntimeError("incomplete captured composition")
+            slug=spec["name"].lower().replace(" ","-")
+            target=images/("%02d-%s.gif"%(scene+1,slug))
+            frame_at=lambda index,path=raw_path:_spooled_frame(path,index,cols,rows,(288,216))
+            encoded=_write_streaming_gif(target,frame_at,frames,fps)
+            thumbnail=target.with_suffix(".png")
+            with frame_at(0) as frame:
+                frame.save(thumbnail)
+            thumbnails.append(thumbnail)
+            records.append({"scene":scene,"name":spec["name"],"file":target.name,
+             "frames":frames,"fps":fps,"preroll_seconds":preroll,"capture_seconds":seconds,
+             "cols":cols,"rows":rows,"demo":demo,"rgb_sequence_sha256":digest.hexdigest(),
+             "mean_adjacent_frame_rgb_change":statistics.mean(temporal),
+             "gif_sha256":encoded["sha256"],"encoded_gif":encoded,
+             "field_stats":session.engine.stats})
+            print("Exported",spec["name"],flush=True)
+        poster=Image.new("RGB",(1200,1600),"#0a101b");draw=ImageDraw.Draw(poster)
+        draw.text((20,16),"PLASMATERM / REACTIVE-005",font=ImageFont.load_default(size=26),fill="#daf1ed")
+        draw.text((20,55),"24 authored compositions / native cell RGB / %d seconds from reset"%preroll,font=font,fill="#91a9be")
+        for i,thumbnail in enumerate(thumbnails):
+            x,y=12+(i%4)*298,86+(i//4)*250
+            with Image.open(thumbnail) as thumb:
+                poster.paste(thumb,(x,y))
+            draw.text((x+2,y+221),"%02d  %s"%(i+1,doc["scenes"][i]["name"]),font=font,fill="#d4e2eb")
+        poster.save(out/"composition-atlas.png");poster.close()
+
+        def atlas_frame(index):
+            image=Image.new("RGB",(768,1020),"#0a101b")
+            draw=ImageDraw.Draw(image)
+            for i,path in enumerate(raw_paths):
+                x,y=(i%4)*192,(i//4)*170
+                with _spooled_frame(path,index,cols,rows,(192,144)) as tile:
+                    image.paste(tile,(x,y))
+                draw.text((x+5,y+149),"%02d  %s"%(i+1,doc["scenes"][i]["name"]),font=font,fill="#d4e2eb")
+            return image
+
+        atlas={"gif":_write_streaming_gif(out/"composition-atlas.gif",atlas_frame,frames,fps),
+               "png":{"file":"composition-atlas.png","width":1200,"height":1600,
+                      "sha256":_file_sha256(out/"composition-atlas.png")},"mp4":None}
+        ffmpeg=shutil.which("ffmpeg")
+        if ffmpeg:
+            video=out/"composition-atlas.mp4"
+            process=subprocess.Popen([ffmpeg,"-hide_banner","-loglevel","error","-y",
+              "-f","rawvideo","-pix_fmt","rgb24","-s","768x1020","-r",str(fps),"-i","-",
+              "-an","-c:v","libx264","-threads","2","-preset","medium","-crf","19","-pix_fmt","yuv420p",
+              str(video)],stdin=subprocess.PIPE)
+            try:
+                for index in range(frames):
+                    with atlas_frame(index) as frame:
+                        process.stdin.write(frame.tobytes())
+                process.stdin.close()
+                if process.wait(timeout=120):
+                    raise RuntimeError("ffmpeg failed to encode the actual rendered frames")
+            except BaseException:
+                process.kill();process.wait()
+                raise
+            atlas["mp4"]={"file":video.name,"width":768,"height":1020,"frames":frames,
+                          "fps":fps,"duration_ms":seconds*1000,"sha256":_file_sha256(video)}
+            ffprobe=shutil.which("ffprobe")
+            if ffprobe:
+                probe=json.loads(subprocess.check_output([ffprobe,"-v","error","-count_frames",
+                  "-select_streams","v:0","-show_entries","stream=width,height,nb_read_frames,duration",
+                  "-of","json",str(video)],text=True,timeout=120))["streams"][0]
+                if (probe["width"],probe["height"],int(probe["nb_read_frames"]))!=(768,1020,frames) or abs(float(probe["duration"])-seconds)>.001:
+                    raise RuntimeError("encoded MP4 geometry/timing differs from the rendered sequence")
+                atlas["mp4"]["decoded_probe"]=probe
+    if source_identity()!=source:
+        raise RuntimeError("source changed during gallery generation; rerun the frozen candidate")
     return {"scope":"Actual native engine RGB at cell aspect 1:2; no terminal capture or generated illustration",
      "loop_note":"GIF playback repeats an evolving excerpt; this is not a seamless mathematical loop",
-     "source":source_identity(),"compositions":records}
+     "encoding":"One stable 256-colour palette per GIF, no dithering; exact total duration through cumulative centisecond scheduling",
+     "memory_policy":"Disk-spooled native RGB; one scene/frame encoded at a time; no retained movie-frame lists",
+     "source":source,"compositions":records,"atlas":atlas}
 
 def report_markdown(result):
     lines=["# Reactive software qualification","","Commit: "+str(result["source"]["commit"]),

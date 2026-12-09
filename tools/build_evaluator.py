@@ -17,9 +17,13 @@ from qualify_reactive import source_identity
 def command(args,cwd=ROOT):
     subprocess.run([str(x) for x in args],cwd=cwd,check=True)
 
+def tracked_paths():
+    return [name for name in subprocess.check_output(
+        ["git","ls-files","-z"],cwd=ROOT).decode().split("\0") if name]
+
 def build_source(out):
     target=out/"PlasmaTerm-reactive-source.zip"
-    paths=subprocess.check_output(["git","ls-files","-z"],cwd=ROOT).decode().split("\0")
+    paths=tracked_paths()
     with zipfile.ZipFile(target,"w",zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for name in paths:
             if name and (ROOT/name).is_file():
@@ -82,9 +86,18 @@ def build_windows(out,source):
          "--console","--distpath",candidate,"--workpath",Path(tmp)/"work",
          "--specpath",tmp,"--paths",ROOT]
         data=[]
-        for name in ("instrument-v1.json","instrument-v2.json","instrument-web","browser-legacy","examples"):
+        asset_names=("instrument-v1.json","instrument-v2.json","instrument-web","browser-legacy","examples")
+        assets=Path(tmp)/"assets"
+        for name in tracked_paths():
+            if any(name==prefix or name.startswith(prefix+"/") for prefix in asset_names):
+                target=assets/name
+                target.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copy2(ROOT/name,target)
+        for name in asset_names:
             destination=name if (ROOT/name).is_dir() else "."
-            data+=["--add-data",str(ROOT/name)+os.pathsep+destination]
+            # Runtime asset directories must not collect untracked sessions,
+            # user configuration or Python caches created during qualification.
+            data+=["--add-data",str(assets/name)+os.pathsep+destination]
         data+=["--add-data",str(candidate/"SOURCE.json")+os.pathsep+"."]
         command(options+["--name","PlasmaTermReactive",*data,ROOT/"plasma_reactive.py"])
         command(options+["--name","PlasmaTermLegacy",ROOT/"plasma.py"])
@@ -124,6 +137,9 @@ def build_windows(out,source):
         command([extracted/"PlasmaTermReactive/PlasmaTermReactive.exe","--headless","--scene","19","--demo","synthetic","--frames","4","--cols","20","--rows","10"],cwd=extracted)
         command([extracted/"PlasmaTermReactive/PlasmaTermReactive.exe","--web","--port","0","--serve-seconds",".3"],cwd=extracted)
         command([extracted/"PlasmaTermLegacy/PlasmaTermLegacy.exe","--help"],cwd=extracted)
+        command([sys.executable,ROOT/"tools/qualify_terminal_session.py",
+                 "--executable",extracted/"PlasmaTermReactive/PlasmaTermReactive.exe",
+                 "--out",out/"terminal-evidence"])
     return target
 
 def main():

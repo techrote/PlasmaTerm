@@ -204,7 +204,7 @@ def terminal_mode():
 
 
 def _renderer(args):
-    budget = None if args.bandwidth == 0 else max(64, int(args.bandwidth * 1024 / args.fps))
+    budget = None if args.bandwidth == 0 else min(16_000_000, int(args.bandwidth * 1024 / args.fps))
     return TerminalRenderer(args.colour, args.levels, args.threshold, budget)
 
 
@@ -225,7 +225,7 @@ def run_terminal(session, args, server=None):
     last_hud, hud_time = None, -1.0
     renderer, fade, decoder = _renderer(args), Crossfade(), KeyDecoder()
     signal_input = SignalInput(args.demo)
-    scene_started = time.perf_counter()
+    scene_started = fade_time
     last_shape = None
     with terminal_mode() as read:
         out = sys.stdout.buffer
@@ -241,12 +241,17 @@ def run_terminal(session, args, server=None):
                 session.reset()
                 transport = 0.0
                 fade.begin(fade_time)
-            switch = 0
             for key in decoder.feed(read()):
                 if key in ("q", "\x03"):
                     return
                 if key in "[]":
-                    switch += 1 if key == "]" else -1
+                    # Apply commands in input order: a next/edit/save sequence
+                    # arriving in one read must edit the newly selected scene.
+                    fade.begin(fade_time)
+                    scene = (scene + (1 if key == "]" else -1)) % len(session.doc["scenes"])
+                    layer_index = 0
+                    scene_started = fade_time
+                    display_dirty = True
                 elif key == " ":
                     paused = not paused
                 elif key in "+=-":
@@ -269,6 +274,7 @@ def run_terminal(session, args, server=None):
                     fade.begin(fade_time)
                     session.reset()
                     transport = 0.0
+                    scene_started = fade_time
                     display_dirty = True
                 elif key in ("h", "?"):
                     hud = not hud
@@ -277,7 +283,7 @@ def run_terminal(session, args, server=None):
                     last_hud = None
                 elif key == "a":
                     autoplay = 0 if autoplay else 45
-                    scene_started = start
+                    scene_started = fade_time
                 elif key == "c":
                     modes = ("truecolor", "ansi256", "ansi16")
                     args.colour = modes[(modes.index(renderer.mode) + 1) % len(modes)]
@@ -288,13 +294,11 @@ def run_terminal(session, args, server=None):
                         message = "Saved " + str(args.save_to)
                     except (OSError, ValueError) as error:
                         message = "Save failed: " + str(error)
-            if autoplay and not paused and start - scene_started >= autoplay:
-                switch += 1
-            if switch:
+            if autoplay and not paused and fade_time - scene_started >= autoplay:
                 fade.begin(fade_time)
-                scene = (scene + switch) % len(session.doc["scenes"])
+                scene = (scene + 1) % len(session.doc["scenes"])
                 layer_index = 0
-                scene_started = start
+                scene_started = fade_time
                 display_dirty = True
             width, height = shutil.get_terminal_size((120, 40))
             cols = max(1, min(width, args.cols))
@@ -376,7 +380,7 @@ def parser():
     p.add_argument("--levels", type=int, default=64, help="truecolour quantization levels per channel (2..256)")
     p.add_argument("--threshold", type=int, default=2, help="maximum skipped per-channel change from emitted colour")
     p.add_argument("--bandwidth", type=float, default=0,
-                   help="KiB/s field-packet budget (HUD/control bytes excluded); 0 disables the cap")
+                   help="KiB/s field-packet budget (HUD/control bytes excluded); 0 disables the cap; at least 64 bytes per submitted frame")
     p.add_argument("--hud", action="store_true")
     p.add_argument("--autoplay", type=float, default=0, help="seconds per composition; 0 is manual")
     p.add_argument("--save-to", type=Path, default=Path("reactive-session.json"))
@@ -421,6 +425,9 @@ def main(argv=None):
             _number(value, lo, hi, name)
         if 0 < args.autoplay < 2:
             raise ValueError("autoplay must be 0 or at least 2 seconds")
+        if args.bandwidth and args.bandwidth * 1024 / args.fps < 64:
+            raise ValueError("bandwidth must be 0 or at least %.4g KiB/s at this submission rate" %
+                             (64 * args.fps / 1024))
         if args.web and args.demo == "self-cpu":
             raise ValueError("--demo self-cpu samples the native renderer; use it without --web")
         if args.control and (args.headless or args.ppm or args.list):
