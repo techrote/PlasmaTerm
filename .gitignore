@@ -1,3 +1,10 @@
 plasma.conf
 __pycache__/
 *.pyc
+reactive-evidence/
+reactive-delivery/
+animation-evidence/
+browser-evidence/
+build/
+dist/
+.venv/

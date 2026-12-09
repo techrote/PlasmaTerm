@@ -1,0 +1,149 @@
+name: Reactive instrument qualification
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: reactive-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      PLASMATERM_EVIDENCE_DIR: ${{ github.workspace }}/reactive-evidence/modulation
+    steps:
+      - name: Preserve repository byte custody on checkout
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r requirements-reactive.txt
+      - name: Exact source Python contracts and local HTTP lifecycle
+        run: python -m unittest discover -v
+      - name: Independent JavaScript contracts
+        run: |
+          node instrument-web/test-reactive-fields.mjs
+          node instrument-web/test-reactive-modulation.mjs
+          node instrument-web/test-reactive-presentation.mjs
+          node instrument-web/test-reactive-catalogue.mjs
+          python tools/build_reactive_catalogue.py --check
+      - name: Actual interactive source terminal session
+        run: python tools/qualify_terminal_session.py --out reactive-evidence/terminal
+      - name: Preserved original browser authoring
+        working-directory: browser-legacy
+        run: |
+          node --test test_plasma_lut_editor.mjs test_plasma_colourway.mjs
+          python -m unittest -v test_plasma_web.py test_plasma_config_gen.py
+      - name: Source-bound software measurements
+        run: python qualify_reactive.py --out reactive-evidence --frames 120
+      - name: Extract and execute source evaluator
+        if: runner.os != 'Windows'
+        run: python tools/build_evaluator.py --out reactive-delivery
+      - name: Build Windows executables
+        if: runner.os == 'Windows'
+        run: |
+          python -m pip install -r requirements-reactive-build.txt
+          python tools/build_evaluator.py --windows --out reactive-delivery
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PlasmaTerm-${{ matrix.os }}-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            reactive-evidence/
+            reactive-delivery/*.zip
+            reactive-delivery/*.txt
+            reactive-delivery/SOURCE.json
+            reactive-delivery/extracted-http-smoke.json
+            reactive-delivery/terminal-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-reactive.txt playwright==1.56.0
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Actual browser interaction and animated capture
+        run: python tools/qualify_reactive_browser.py --browser ${{ matrix.browser }} --out browser-evidence/${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PlasmaTerm-browser-${{ matrix.browser }}-${{ github.event.pull_request.head.sha || github.sha }}
+          path: browser-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+  animations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-reactive.txt
+      - name: Install the actual video encoder
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y ffmpeg
+      - name: Generate actual native animation histories
+        run: python qualify_reactive.py --gallery-only --out animation-evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PlasmaTerm-24-animations-${{ github.event.pull_request.head.sha || github.sha }}
+          path: animation-evidence/
+          if-no-files-found: error
+          retention-days: 30
+  reactive-inputs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-reactive.txt
+      - name: Install the actual video encoder
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y ffmpeg
+      - name: Capture explicit synthetic, recorded and sender-process inputs
+        run: python tools/qualify_reactive_inputs.py capture --out input-evidence/captures --include-self-cpu
+      - name: Replay captured HTTP timelines against declared fallback
+        run: python tools/qualify_reactive_inputs.py render --capture-dir input-evidence/captures --out input-evidence/replays
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PlasmaTerm-reactive-inputs-${{ github.event.pull_request.head.sha || github.sha }}
+          path: input-evidence/
+          if-no-files-found: error
+          retention-days: 30

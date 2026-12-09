@@ -1,0 +1,65 @@
+{
+  "schema": "plasmaterm.field-qualification.v1",
+  "executed_on_utc": "2026-12-08",
+  "recovery": {
+    "recovered_at_utc": "2026-12-08 23:43:15 UTC",
+    "note": "Recovered from captured tool outputs after executor reset. The original report's exact execution timestamp was not retained; the execution date, source identities, measured test duration and results below were retained."
+  },
+  "source_blobs": {
+    "reactive_fields.py": "6a91ccf9b6b67db0140fb6d6da67818090424259",
+    "instrument-web/reactive-fields.mjs": "e1615e82bf3d4950cb93d55a215e01e2f67825b2",
+    "test_reactive_fields.py": "550a84c216a8a3abccdad3cf24db4a1de9b5a61b",
+    "instrument-web/test-reactive-fields.mjs": "02001af2d0c0f4d1c7ecc076b53bd8d8d3ff0b84",
+    "plasma_instrument.py": "4938623cd263eeeffed8d806e7214d67cd3139e8",
+    "instrument-web/field.mjs": "57eb2ac260c8ad738390fab4e523ecdfba3097a3"
+  },
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "system": "Linux"
+  },
+  "python": {
+    "command": "python -m unittest -v test_reactive_fields.py",
+    "tests": 15,
+    "result": "PASS",
+    "elapsed_wall_seconds": 34.799
+  },
+  "javascript": {
+    "command": "node instrument-web/test-reactive-fields.mjs",
+    "result": "PASS"
+  },
+  "cross_runtime": {
+    "frames": 140,
+    "cohorts": [
+      {
+        "cols": 41,
+        "rows": 19,
+        "frames": 128
+      },
+      {
+        "cols": 161,
+        "rows": 83,
+        "frames": 12
+      }
+    ],
+    "maximum_channel_delta": 0,
+    "allowed_channel_delta": 1
+  },
+  "scope": [
+    "v1 delegation",
+    "v2 bounded admission and Unicode names",
+    "repeat/reset/seek/resize",
+    "kind change invalidation",
+    "state/clock capacity",
+    "late-time oscillator continuity",
+    "fractional-speed presentation interpolation",
+    "30/60Hz fixed-step sampling",
+    "100 simulated seconds at extreme dynamics",
+    "native/JavaScript RGB parity"
+  ],
+  "limits": [
+    "Module qualification, not Windows Terminal or browser presentation evidence",
+    "Wall time from a shared worker is not a renderer performance benchmark",
+    "Integrated catalogue and application require their own final-source qualification"
+  ]
+}

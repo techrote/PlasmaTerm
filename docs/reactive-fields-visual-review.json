@@ -1,0 +1,163 @@
+{
+  "schema": "plasmaterm.field-visual-review.v1",
+  "recovered_at_utc": "2026-12-08 23:43:15 UTC",
+  "field_source_blob": "6a91ccf9b6b67db0140fb6d6da67818090424259",
+  "before_catalogue_blob": "3d1ce517f9ed8f27ce8250cdb3cc424e64b27291",
+  "refined_catalogue_blob": "828ea0e8cc8c971fd1874a6c4d685d55cb68fd51",
+  "refined_scores_blob": "5046baa37399f1a782316603f1d1723a6fee237a",
+  "provenance": "Actual Python RGB renders with reactive_modulation.py in the then-current checkout, inspected as PNG contact sheets. The exact modulation module blob was not captured for these qualitative reviews. Images were lost in the executor reset; their measured values and visual conclusions are recovered from tool outputs. Reproduction uses the source definitions and schedules below.",
+  "contrast_review": {
+    "columns": 120,
+    "rows": 44,
+    "history_seconds": 8,
+    "control_sample_hz": 30,
+    "external_inputs": "none; declared fallbacks",
+    "luma_definition": "0.2126 R + 0.7152 G + 0.0722 B on displayed byte values; descriptive uncalibrated image statistic",
+    "samples": [
+      {
+        "scene": 14,
+        "variant": "before",
+        "mean": 142.21421511363636,
+        "p10": 125.7978,
+        "p90": 159.47079999999997,
+        "clipped_white_percent": 0
+      },
+      {
+        "scene": 14,
+        "variant": "after",
+        "mean": 108.82029208333333,
+        "p10": 81.40728,
+        "p90": 134.37656,
+        "clipped_white_percent": 0
+      },
+      {
+        "scene": 22,
+        "variant": "before",
+        "mean": 177.17119825757575,
+        "p10": 142.66598000000002,
+        "p90": 208.788,
+        "clipped_white_percent": 0
+      },
+      {
+        "scene": 22,
+        "variant": "after",
+        "mean": 148.44984749999998,
+        "p10": 93.09888,
+        "p90": 188.63666,
+        "clipped_white_percent": 0
+      }
+    ],
+    "conclusions": [
+      "Ink Confluence gained clear dark teal/violet branching rather than a uniform grey-green field.",
+      "Night Transit gained navy/teal shadows behind gold filaments.",
+      "No further aesthetic changes were needed after matched review."
+    ],
+    "precise_refinements": {
+      "scene14": {
+        "layer0_dynamics": {
+          "excitation": 0.8,
+          "diffusion": 0.08
+        },
+        "layer1_dynamics": {
+          "excitation": 0.7
+        },
+        "layer2_weight": 0.38
+      },
+      "scene22": {
+        "layer0_dynamics": {
+          "excitation": 0.7,
+          "diffusion": 0.08
+        },
+        "layer2_weight": 0.12,
+        "Transit_palette": "040812 0c1930 1d3d57 396d7b 9bb4ac d2ae7e 25324c"
+      }
+    }
+  },
+  "two_minute_review": {
+    "columns": 96,
+    "rows": 32,
+    "history_seconds": 120,
+    "control_sample_interval_seconds": 0.13333333333333333,
+    "solver_hz": 60,
+    "sampled_seconds": [
+      0,
+      8,
+      30,
+      120
+    ],
+    "external_inputs": "none; declared fallbacks",
+    "results": [
+      {
+        "scene": 12,
+        "name": "Cyan Mycelium",
+        "simulation_steps": 7200,
+        "skipped_steps": 0,
+        "state_cells": 3072,
+        "state_bytes": 172032,
+        "final_luma_std": 37.37948564436495,
+        "final_luma_range": [
+          20.8282,
+          195.4876
+        ]
+      },
+      {
+        "scene": 13,
+        "name": "Porcelain Bloom",
+        "simulation_steps": 7200,
+        "skipped_steps": 0,
+        "state_cells": 3072,
+        "state_bytes": 172032,
+        "final_luma_std": 39.34344178265491,
+        "final_luma_range": [
+          67.4584,
+          253.77259999999998
+        ]
+      },
+      {
+        "scene": 16,
+        "name": "Sonorous Membrane",
+        "simulation_steps": 7200,
+        "skipped_steps": 0,
+        "state_cells": 3072,
+        "state_bytes": 172032,
+        "final_luma_std": 24.36593915015146,
+        "final_luma_range": [
+          48.65,
+          154.10739999999998
+        ]
+      },
+      {
+        "scene": 21,
+        "name": "Machine Garden",
+        "simulation_steps": 7200,
+        "skipped_steps": 0,
+        "state_cells": 3072,
+        "state_bytes": 172032,
+        "final_luma_std": 38.334768348504014,
+        "final_luma_range": [
+          50.543400000000005,
+          240.36639999999997
+        ]
+      },
+      {
+        "scene": 23,
+        "name": "Afterimage Atlas",
+        "simulation_steps": 14400,
+        "skipped_steps": 0,
+        "state_cells": 6144,
+        "state_bytes": 344064,
+        "final_luma_std": 28.401443985309545,
+        "final_luma_range": [
+          66.0646,
+          218.56739999999996
+        ]
+      }
+    ],
+    "conclusion": "All five inspected histories retained clear evolving structure at 0, 8, 30 and 120 seconds, with no collapsed-flat-state or washout issue. No further solver change was made."
+  },
+  "limits": [
+    "Qualitative and numerical off-screen image evidence; not a physical display rate or user-perceived smoothness qualification",
+    "Control snapshots every 8/60 seconds in the long review are part of that replay schedule",
+    "Final integrated outputs should be regenerated from the delivered commit"
+  ]
+}

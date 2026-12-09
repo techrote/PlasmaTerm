@@ -1,0 +1,2 @@
+-r requirements-reactive.txt
+pyinstaller==6.16.0
