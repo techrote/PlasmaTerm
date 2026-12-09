@@ -179,6 +179,11 @@ class WindowsTerminal:
                         self.hp, ctypes.sizeof(W.HANDLE), None, None))
             startup = STARTUPINFOEX()
             startup.StartupInfo.cb = ctypes.sizeof(startup)
+            # Explicit null standard handles prevent Windows from duplicating
+            # this CI parent's redirected stdout/stderr into the child. ConPTY
+            # supplies fresh console handles during attachment instead.
+            # https://github.com/microsoft/terminal/issues/11276
+            startup.StartupInfo.dwFlags = 0x00000100  # STARTF_USESTDHANDLES
             startup.lpAttributeList = ctypes.cast(self.attr, W.LPVOID)
             info = PROCESS_INFORMATION()
             line = ctypes.create_unicode_buffer(subprocess.list2cmdline([str(x) for x in command]))

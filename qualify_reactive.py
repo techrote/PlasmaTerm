@@ -21,12 +21,15 @@ from reactive_document import load_document
 from reactive_terminal import TerminalRenderer
 
 ROOT=Path(__file__).resolve().parent
-SOURCE_FILES=["plasma_reactive.py","reactive_fields.py","reactive_modulation.py",
+SOURCE_FILES=["plasma.py","plasma_config_gen.py","plasma_instrument.py",
+ "plasma_reactive.py","reactive_fields.py","reactive_modulation.py",
  "reactive_terminal.py","reactive_control.py","reactive_document.py","instrument-v2.json",
- "tools/reactive_signal_demo.py","instrument-web/reactive-fields.mjs",
+ "instrument-v1.json","examples/recorded-modulation-v1.json",
+ "tools/reactive_signal_demo.py","instrument-web/field.mjs","instrument-web/reactive-fields.mjs",
  "instrument-web/reactive-modulation.mjs","instrument-web/reactive-document.mjs",
  "instrument-web/reactive-presentation.mjs","instrument-web/reactive-app.mjs",
- "instrument-web/reactive.html","instrument-web/reactive.css","qualify_reactive.py"]
+ "instrument-web/reactive.html","instrument-web/reactive.css","qualify_reactive.py",
+ "requirements-reactive.txt","requirements-reactive-build.txt"]
 
 def source_identity():
     def git(*args):
@@ -257,6 +260,7 @@ def gallery(doc,out,seconds=8,preroll=12):
             process=subprocess.Popen([ffmpeg,"-hide_banner","-loglevel","error","-y",
               "-f","rawvideo","-pix_fmt","rgb24","-s","768x1020","-r",str(fps),"-i","-",
               "-an","-c:v","libx264","-threads","2","-preset","medium","-crf","19","-pix_fmt","yuv420p",
+              "-movflags","+faststart",
               str(video)],stdin=subprocess.PIPE)
             try:
                 for index in range(frames):
@@ -269,7 +273,8 @@ def gallery(doc,out,seconds=8,preroll=12):
                 process.kill();process.wait()
                 raise
             atlas["mp4"]={"file":video.name,"width":768,"height":1020,"frames":frames,
-                          "fps":fps,"duration_ms":seconds*1000,"sha256":_file_sha256(video)}
+                          "fps":fps,"duration_ms":seconds*1000,"sha256":_file_sha256(video),
+                          "encoder":subprocess.check_output([ffmpeg,"-version"],text=True,timeout=10).splitlines()[0]}
             ffprobe=shutil.which("ffprobe")
             if ffprobe:
                 probe=json.loads(subprocess.check_output([ffprobe,"-v","error","-count_frames",

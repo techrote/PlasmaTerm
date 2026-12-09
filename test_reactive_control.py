@@ -170,7 +170,7 @@ class ControlHTTPTests(unittest.TestCase):
             (root / "README.md").write_text("private fixture")
             self.server.close()
             self.server = ControlServer(token=TOKEN, static_root=root).start()
-            status, headers, body = self.request(path="/", auth=False)
+            status, headers, body = self.request(path="/instrument-web/reactive.html", auth=False)
             self.assertEqual(status, 200)
             self.assertTrue(headers["Content-Type"].startswith("text/html"))
             self.assertIn(b"fixture", body)
@@ -181,6 +181,31 @@ class ControlHTTPTests(unittest.TestCase):
             except OSError:
                 return
             self.assertEqual(self.request(path="/instrument-v2.json", auth=False)[0], 404)
+
+    def test_bare_origin_redirect_preserves_bootstrap_and_relative_assets(self):
+        from urllib.parse import urljoin
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "instrument-web").mkdir()
+            (root / "instrument-web" / "reactive.html").write_text(
+                '<!doctype html><link rel="stylesheet" href="./reactive.css">'
+                '<script type="module" src="./reactive-app.mjs"></script>')
+            (root / "instrument-web" / "reactive.css").write_text("body {color: white}")
+            (root / "instrument-web" / "reactive-app.mjs").write_text("export const ready = true;")
+            self.server.close()
+            self.server = ControlServer(token=TOKEN, static_root=root).start()
+            for path in ("/", "/?scene=19&demo=synthetic"):
+                status, headers, body = self.request(path=path, auth=False)
+                self.assertEqual(status, 307)
+                self.assertEqual(headers["Location"], "/instrument-web/reactive.html" + path[1:])
+                self.assertEqual(headers["Cache-Control"], "no-store")
+                self.assertEqual(body, b"")
+                self.assertEqual(self.request(path=headers["Location"], auth=False)[0], 200)
+                for relative in ("./reactive.css", "./reactive-app.mjs"):
+                    self.assertEqual(self.request(path=urljoin(headers["Location"], relative), auth=False)[0], 200)
+            self.assertEqual(self.request("HEAD", "/", auth=False)[0], 307)
+            self.assertEqual(self.request(path="/", headers={"Origin": "https://attacker.invalid"}, auth=False)[0], 403)
+            self.assertFalse(self.server.status()["control_enabled"])
 
     def test_explicit_loopback_origin_is_only_cors_exception(self):
         self.server.close()

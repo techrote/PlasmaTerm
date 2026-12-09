@@ -66,6 +66,7 @@ jobs:
             reactive-delivery/*.zip
             reactive-delivery/*.txt
             reactive-delivery/SOURCE.json
+            reactive-delivery/extracted-http-smoke.json
             reactive-delivery/terminal-evidence/
           if-no-files-found: warn
           retention-days: 30
@@ -96,7 +97,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
   animations:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -107,11 +108,42 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements-reactive.txt
+      - name: Install the actual video encoder
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y ffmpeg
       - name: Generate actual native animation histories
         run: python qualify_reactive.py --gallery-only --out animation-evidence
       - uses: actions/upload-artifact@v4
         with:
           name: PlasmaTerm-24-animations-${{ github.event.pull_request.head.sha || github.sha }}
           path: animation-evidence/
+          if-no-files-found: error
+          retention-days: 30
+  reactive-inputs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-reactive.txt
+      - name: Install the actual video encoder
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y ffmpeg
+      - name: Capture explicit synthetic, recorded and sender-process inputs
+        run: python tools/qualify_reactive_inputs.py capture --out input-evidence/captures --include-self-cpu
+      - name: Replay captured HTTP timelines against declared fallback
+        run: python tools/qualify_reactive_inputs.py render --capture-dir input-evidence/captures --out input-evidence/replays
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PlasmaTerm-reactive-inputs-${{ github.event.pull_request.head.sha || github.sha }}
+          path: input-evidence/
           if-no-files-found: error
           retention-days: 30

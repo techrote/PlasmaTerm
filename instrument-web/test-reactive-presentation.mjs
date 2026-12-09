@@ -1,9 +1,44 @@
 /* Presentation invariants independent of a physical terminal. GPL-3.0. */
 import assert from "node:assert/strict";
-import {ANSI16,XTERM,quantizeFrame,blendFrames,resampleCells} from "./reactive-presentation.mjs";
+import {ANSI16,XTERM,quantizeFrame,blendFrames,resampleCells,createSubmissionClock} from "./reactive-presentation.mjs";
 
 let cases=0;
 function test(name,run){run();cases++;console.log("PASS",name);}
+
+test("submission deadlines retain requested cadence across sixty-hertz callbacks",()=>{
+ for(const rate of [15,24,30,40,60]){
+  const clock=createSubmissionClock(),submitted=[];
+  for(let i=0;i<3600;i++){
+   const now=i*1000/60;
+   if(clock.due(now,rate))submitted.push(now);
+   assert.equal(clock.due(now,rate),false,"one submission per callback timestamp");
+  }
+  assert.ok(Math.abs(submitted.length-rate*60)<=1,`${rate}: ${submitted.length}`);
+  for(let i=1;i<submitted.length;i++){
+   // A non-divisor rate alternates adjacent display intervals instead of
+   // permanently rounding every requested interval up to a slower cadence.
+   const gap=submitted[i]-submitted[i-1],quantum=1000/60;
+   assert.ok(gap>=Math.floor(60/rate)*quantum-1e-6);
+   assert.ok(gap<=Math.ceil(60/rate)*quantum+1e-6);
+  }
+ }
+});
+test("long scheduling stalls skip missed deadlines without catch-up submissions",()=>{
+ const clock=createSubmissionClock();assert.equal(clock.due(0,40),true);
+ assert.equal(clock.due(1_000_000_000,40),true);
+ for(let i=0;i<100;i++)assert.equal(clock.due(1_000_000_000,40),false);
+ assert.equal(clock.due(1_000_000_001,40),false);
+ assert.equal(clock.due(1_000_000_024,40),false);
+ assert.equal(clock.due(1_000_000_025,40),true);
+});
+test("submission cap changes and explicit resets start a fresh bounded deadline",()=>{
+ const clock=createSubmissionClock();assert.equal(clock.due(0,24),true);
+ assert.equal(clock.due(10,24),false);assert.equal(clock.due(20,40),true);
+ assert.equal(clock.due(20,60),false);assert.equal(clock.due(44,40),false);
+ assert.equal(clock.due(45,40),true);clock.reset();assert.equal(clock.due(45,40),true);
+ assert.equal(clock.due(1,40),true);assert.equal(clock.due(1,40),false);
+ for(const [now,rate] of [[NaN,30],[Infinity,30],[-1,30],[0,0],[0,121],[0,NaN]])assert.throws(()=>clock.due(now,rate));
+});
 test("exact truecolour and deterministic palette modes",()=>{
  const rgb=Uint8Array.from(Array.from({length:256*3},(_,i)=>(i*73+19)%256));
  assert.deepEqual(quantizeFrame(rgb,"truecolor",256),rgb);

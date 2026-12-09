@@ -4,10 +4,15 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import queue
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
+from urllib.error import HTTPError
+from urllib.request import ProxyHandler, Request, build_opener
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -20,6 +25,96 @@ def command(args,cwd=ROOT):
 def tracked_paths():
     return [name for name in subprocess.check_output(
         ["git","ls-files","-z"],cwd=ROOT).decode().split("\0") if name]
+
+def web_smoke(prefix,cwd,report):
+    """Read the served packaged assets and exercise its real authenticated API."""
+    process=subprocess.Popen([str(x) for x in [*prefix,"--web","--control","--port","0",
+                              "--serve-seconds","8"]],cwd=cwd,stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT,text=True,encoding="utf-8",errors="replace")
+    lines=queue.Queue()
+    def drain():
+        for line in process.stdout:
+            lines.put(line)
+        lines.put(None)
+    reader=threading.Thread(target=drain,daemon=True);reader.start()
+    origin=token=None
+    result={"scope":"actual packaged HTTP asset reads and loopback control; no browser display", "assets":[]}
+    try:
+        deadline=time.monotonic()+8
+        while origin is None or token is None:
+            line=lines.get(timeout=max(.01,deadline-time.monotonic()))
+            if line is None:
+                raise RuntimeError("evaluator exited before HTTP startup")
+            if line.startswith("PlasmaTerm loopback: "):
+                origin=line.strip().split(": ",1)[1]
+            if line.startswith("Control explicitly enabled. Bearer token: "):
+                token=line.strip().split("Bearer token: ",1)[1]
+            if time.monotonic()>deadline:
+                raise RuntimeError("evaluator HTTP startup timed out")
+        if not origin.startswith("http://127.0.0.1:"):
+            raise RuntimeError("evaluator did not bind IPv4 loopback")
+        http=build_opener(ProxyHandler({}))
+        for relative in ("instrument-web/reactive.html","instrument-web/reactive.css",
+                         "instrument-web/reactive-app.mjs","instrument-web/reactive-fields.mjs",
+                         "instrument-web/reactive-modulation.mjs","instrument-web/reactive-document.mjs",
+                         "instrument-web/reactive-presentation.mjs","instrument-web/field.mjs",
+                         "examples/recorded-modulation-v1.json","browser-legacy/web/index.html",
+                         "browser-legacy/web/plasma-browser.js","browser-legacy/web/plasma-worker.js",
+                         "browser-legacy/web/plasma-lut-editor.mjs","browser-legacy/web/plasma-colourway.mjs",
+                         "browser-legacy/plasma.py","browser-legacy/plasma_config_gen.py",
+                         "browser-legacy/plasma.conf.example"):
+            with http.open(origin+"/"+relative,timeout=1) as response:
+                actual=response.read(2_000_001)
+            expected=(ROOT/relative).read_bytes()
+            if actual!=expected:
+                raise RuntimeError("packaged HTTP asset differs: "+relative)
+            result["assets"].append({"path":relative,"bytes":len(actual),
+                                     "sha256":hashlib.sha256(actual).hexdigest()})
+        with http.open(origin+"/?scene=19&demo=synthetic",timeout=1) as response:
+            if not response.geturl().endswith("/instrument-web/reactive.html?scene=19&demo=synthetic"):
+                raise RuntimeError("packaged root redirect lost startup options")
+        with http.open(origin+"/instrument-v2.json",timeout=1) as response:
+            served=json.load(response)
+        if served!=json.loads((ROOT/"instrument-v2.json").read_text(encoding="utf-8")):
+            raise RuntimeError("packaged served catalogue differs")
+        try:
+            http.open(origin+"/v1/status",timeout=1)
+        except HTTPError as error:
+            if error.code!=401:
+                raise
+        else:
+            raise RuntimeError("packaged receiver accepted an unauthenticated read")
+        headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"}
+        packet={"version":1,"sequence":0,"channels":{"energy":.25,"kick":-.5,"tilt":.1}}
+        request=Request(origin+"/v1/control",data=json.dumps(packet).encode(),headers=headers)
+        with http.open(request,timeout=1) as response:
+            acknowledgement=json.load(response)
+        if acknowledgement!={"version":1,"accepted":True,"sequence":0}:
+            raise RuntimeError("packaged receiver did not acknowledge the snapshot")
+        with http.open(Request(origin+"/v1/signals",headers=headers),timeout=1) as response:
+            received=json.load(response)
+        if received["channels"]!=packet["channels"] or received["stale"] or received["accepted"]!=1:
+            raise RuntimeError("packaged receiver snapshot differs")
+        result.update(authenticated_exchange=True,unauthenticated_read_refused=True,
+                      canonical_root=True,exact_catalogue=True,credentials_recorded=False)
+        result["exit_code"]=process.wait(timeout=10)
+        if result["exit_code"]:
+            raise RuntimeError("packaged HTTP server did not stop cleanly")
+        result["passed"]=True
+    except BaseException as error:
+        result["passed"]=False
+        result["error"]=type(error).__name__
+        raise
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            try: process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                process.kill();process.wait(timeout=2)
+        reader.join(2)
+        process.stdout.close()
+        Path(report).write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")
+    return result
 
 def build_source(out):
     target=out/"PlasmaTerm-reactive-source.zip"
@@ -48,9 +143,11 @@ echo 2 Browser instrument
 echo 3 Original native legacy
 echo 4 Explicit synthetic reactive demo
 echo 5 Explicit own-process CPU demo
-choice /C 12345 /N /M "Choose: "
-if errorlevel 6 exit /b 1
+echo 6 Browser with explicit loopback control
+choice /C 123456 /N /M "Choose: "
+if errorlevel 7 exit /b 1
 if not errorlevel 1 exit /b 0
+if errorlevel 6 goto control
 if errorlevel 5 goto cpu
 if errorlevel 4 goto demo
 if errorlevel 3 goto legacy
@@ -68,6 +165,9 @@ call 004-SYNTHETIC-RELAY.cmd
 exit /b
 :cpu
 call 005-OWN-CPU-GARDEN.cmd
+exit /b
+:control
+call 006-BROWSER-CONTROL.cmd
 """
 
 def build_windows(out,source):
@@ -106,7 +206,8 @@ def build_windows(out,source):
       "002-BROWSER.cmd":r'"%~dp0PlasmaTermReactive\PlasmaTermReactive.exe" --web --open --port 0',
       "003-ORIGINAL-LEGACY.cmd":r'"%~dp0PlasmaTermLegacy\PlasmaTermLegacy.exe"',
       "004-SYNTHETIC-RELAY.cmd":r'"%~dp0PlasmaTermReactive\PlasmaTermReactive.exe" --scene 19 --demo synthetic --hud',
-      "005-OWN-CPU-GARDEN.cmd":r'"%~dp0PlasmaTermReactive\PlasmaTermReactive.exe" --scene 21 --demo self-cpu --hud'}
+      "005-OWN-CPU-GARDEN.cmd":r'"%~dp0PlasmaTermReactive\PlasmaTermReactive.exe" --scene 21 --demo self-cpu --hud',
+      "006-BROWSER-CONTROL.cmd":r'"%~dp0PlasmaTermReactive\PlasmaTermReactive.exe" --web --open --control --scene 19 --port 0'}
     for name,line in launches.items():
         (candidate/name).write_bytes(('@echo off\ncd /d "%~dp0"\n'+line+'\nif errorlevel 1 pause\n').replace("\n","\r\n").encode("ascii"))
     (candidate/"000-START.cmd").write_bytes(MENU.replace("\n","\r\n").encode("ascii"))
@@ -117,7 +218,7 @@ def build_windows(out,source):
         command([binary,"--headless","--demo",mode,"--scene",scene,"--frames","4","--cols","24","--rows","12",
                  "--report",candidate/("frozen-"+mode+"-smoke.json")])
     command([binary,"--ppm",candidate/"frozen-render.ppm","--cols","40","--rows","20","--time","1","--scene","12"])
-    command([binary,"--web","--port","0","--serve-seconds",".5"])
+    web_smoke([binary],candidate,candidate/"frozen-http-smoke.json")
     hashes={p.relative_to(candidate).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
             for p in sorted(candidate.rglob("*")) if p.is_file()}
     (candidate/"SHA256SUMS.json").write_text(json.dumps(hashes,indent=2)+"\n",encoding="utf-8")
@@ -135,7 +236,8 @@ def build_windows(out,source):
                 raise RuntimeError("extraction checksum mismatch: "+name)
         command([extracted/"PlasmaTermReactive/PlasmaTermReactive.exe","--headless","--frames","4","--cols","20","--rows","10"],cwd=extracted)
         command([extracted/"PlasmaTermReactive/PlasmaTermReactive.exe","--headless","--scene","19","--demo","synthetic","--frames","4","--cols","20","--rows","10"],cwd=extracted)
-        command([extracted/"PlasmaTermReactive/PlasmaTermReactive.exe","--web","--port","0","--serve-seconds",".3"],cwd=extracted)
+        web_smoke([extracted/"PlasmaTermReactive/PlasmaTermReactive.exe"],extracted,
+                  out/"extracted-http-smoke.json")
         command([extracted/"PlasmaTermLegacy/PlasmaTermLegacy.exe","--help"],cwd=extracted)
         command([sys.executable,ROOT/"tools/qualify_terminal_session.py",
                  "--executable",extracted/"PlasmaTermReactive/PlasmaTermReactive.exe",

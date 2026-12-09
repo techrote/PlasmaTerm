@@ -16,6 +16,8 @@ per-file checksums and software smoke results. Extract the complete archive befo
 running **000-START.cmd**. It offers the terminal instrument, browser instrument,
 original native renderer, a synthetic reactive demonstration and an explicitly
 selected own-process CPU demonstration.
+The sixth menu entry explicitly enables the browser's authenticated loopback
+receiver; ordinary browser launch leaves that receiver disabled.
 
 The reactive and legacy executables include their Python runtimes. Keep their
 adjacent internal directories intact. The new browser evaluator is served from
@@ -28,6 +30,8 @@ The default uses fixed xterm colours 16–255 to reduce output traffic. Press C 
 cycle colour modes. Truecolour remains available, including exact 256-level RGB.
 **002-BROWSER.cmd** opens the new browser interface on an automatically selected
 local port. **003-ORIGINAL-LEGACY.cmd** runs the unchanged original native program.
+**006-BROWSER-CONTROL.cmd** opens Spectral Relay with control enabled. Its console
+shows the selected origin and per-run token for an explicitly chosen sender.
 
 The portable evaluator is a test candidate. Windows CI executes the frozen
 binary and re-extracted archive, including keyboard input through Windows ConPTY,
@@ -131,10 +135,12 @@ palette is preserved exactly. JSON input is bounded to one million UTF-8 bytes;
 duplicate object members, unknown schema keys, invalid targets and non-finite
 numbers are rejected at the shared document boundary.
 
-The browser supports PNG snapshots and a bounded eight-second canvas recording
+The browser supports PNG snapshots and a canvas recording targeting eight seconds
 when MediaRecorder/WebM is supported. These are captures of the running canvas,
 not generated illustrations. The supplied gallery is rendered independently by
 the native engine from a documented reset/pre-roll history.
+The browser requests recording to stop after eight seconds; scheduling and
+encoder flushing can change the decoded duration, which the evidence reports.
 
 Reduced-motion preference starts playback paused. Keyboard shortcuts do not take
 over active text/number controls. Resolution and submission-rate controls remain
@@ -155,7 +161,7 @@ document is instrument-v2.json.
 |---|---|---|
 | 01 | Aurora Loom | Interacting wave curtains, fine silk and an advected undertow |
 | 02 | Tidal Glass | Persistent currents beneath luminous caustic ridges |
-| 03 | Ember Weather | Feedback embers, diagonal smoke and a cellular veil |
+| 03 | Ember Weather | Fine retained streaks, angled ember bands and dark cellular gaps |
 | 04 | Noctilucent Silk | Sparse fibres crossing a broad indigo field |
 | 05 | Copper Estuary | Green tidal channels and copper contours |
 | 06 | Moonlit Isobars | Quiet contour bands and overlapping wavefronts |
@@ -176,7 +182,7 @@ document is instrument-v2.json.
 | 21 | Recorded Weather | A labelled 24-second authored score steers cloud fronts |
 | 22 | Machine Garden | Seeded growth with an optional own-process CPU input |
 | 23 | Night Transit | Dark lateral feedback bands and slow arrival/departure light |
-| 24 | Afterimage Atlas | A four-layer combination of recursion, feedback and reaction |
+| 24 | Afterimage Atlas | Distributed harmonic ridges, retained currents, reaction and fine filaments |
 
 Rebuild or check the score book:
 
@@ -249,6 +255,38 @@ saved configuration.
 See [the complete interface](reactive-control-v1.md) for endpoints, admission,
 ordering, origin/host checks, timeout behavior, examples and recording limits.
 
+The self-contained [future adapter example](../examples/dashminimix-control-v1.py)
+imports no PlasmaTerm or DashMinimix modules. It maps explicit mixer envelopes to
+normalized channels, resumes the receiver's sequence, checks acknowledgements
+and sends at 20 Hz without accumulating a backlog. Its executable demonstration
+uses synthetic stand-ins:
+
+~~~text
+python plasma_reactive.py --web --open --scene 19 --control
+python examples/dashminimix-control-v1.py --origin http://127.0.0.1:8765
+~~~
+
+Keep the receiver console running and enter its token in the sender's masked
+prompt and the browser's explicit connection control. The server console keeps
+the token visible; native receiving should use the documented --token-file flow.
+
+The input qualifier separates real acquisition from reproducible graphics:
+
+~~~text
+python tools/qualify_reactive_inputs.py capture --out input-evidence/captures --include-self-cpu
+python tools/qualify_reactive_inputs.py render --capture-dir input-evidence/captures --out input-evidence/replays
+~~~
+
+The first command explicitly opens the receiver and sends synthetic channels,
+replays the resulting actual recording, then samples only its sender process's
+CPU time. Omit --include-self-cpu for the two synthetic cases. Captures include
+authenticated HTTP status snapshots through signal expiry, channel data and
+source hashes; tokens are excluded. The second command renders those exact
+snapshot times against an otherwise identical scene using declared fallbacks.
+Paired GIF/MP4 previews, CSV/JSON traces and resolved parameter values distinguish
+accepted input, visual response, expiry and retained temporal history. The
+20 Hz preview normalizes capture jitter; the trace preserves actual timestamps.
+
 ## Deterministic fields and bounded work
 
 V2 adds interference and finite recursive analytic fields plus four genuinely
@@ -308,7 +346,10 @@ the extracted Windows archive from a path containing spaces. Pseudoterminal
 sessions exercise pause/resume, an ordered composition/edit/save input batch,
 resize, colour changes, quit and Ctrl+C restoration. The source session uses a
 POSIX PTY on Linux and ConPTY on Windows; the extracted Windows executable is
-tested again through ConPTY. This verifies actual interactive process IO without
+tested again through ConPTY. The frozen server is also queried for seventeen
+byte-exact browser/legacy assets, its catalogue, canonical redirect and an
+authenticated control exchange; the same checks run after extraction.
+This verifies actual interactive process IO without
 claiming to measure physical screen presentation.
 
 The benchmark compares full truecolour, exact delta, approximate truecolour,
@@ -318,7 +359,8 @@ screen error, idle traffic and solver statistics. Physical terminal output,
 GPU/display compositing and owner hardware are outside that software measurement.
 
 The animation artifact contains 24 actual GIF sequences and stills, a contact
-sheet, a simultaneous animated atlas and an MP4 when ffmpeg is available. Each
+sheet, a simultaneous animated atlas and an MP4. CI installs ffmpeg explicitly;
+local gallery export includes MP4 when that encoder is available. Each
 sequence records its source identity, seed/document, 12-second pre-roll, 8-second
 capture, 15 Hz output rate and RGB digest. The captured excerpts repeat in GIF
 playback; they are not promised to form seamless mathematical loops.

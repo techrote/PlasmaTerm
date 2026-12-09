@@ -65,6 +65,14 @@ over-budget rendering and cautiously restores detail when there is room. The
 readout identifies an adapted grid. Hidden tabs suspend animation; the operating
 system's reduced-motion preference starts the instrument paused.
 
+Submission deadlines retain their phase across browser animation callbacks, so
+24 and 40 submissions per second do not silently round down to 20 and 30 on a
+60 Hz callback schedule. Each callback can submit at most one frame; missed
+deadlines are skipped with constant work. Evolution integrates elapsed time
+independently of the selected cap. Browser scheduling and rendering cost can
+still reduce the measured submission rate, which is shown separately from render
+time and does not measure a physical display.
+
 **Fields** edits the selected layer's synthesis kind, palette, blend operator,
 frequency, motion, warp, angle, phase, coupling and internal modulation. Temporal
 fields expose their memory, flow, diffusion, feed, kill and excitation settings.
@@ -132,10 +140,12 @@ and exports with its original values. Choosing a new reactive field or adding
 reactive modulation explicitly upgrades that imported document to v2 with
 metadata and an initially empty modulation model.
 
-**Save PNG** captures the actual canvas. **Record 8 s** captures only that canvas,
-without audio, when the browser supports MediaRecorder. Recording is bounded to
-eight seconds and a 16 MB chunk threshold, stops when the page is hidden, and can
-be stopped early. Keep the JSON export alongside a capture for reproducibility.
+**Save PNG** captures the actual canvas. **Record ≈8 s** captures only that canvas,
+without audio, when the browser supports MediaRecorder. An eight-second timer
+requests the stop; browser scheduling and encoder flushing can make the encoded
+duration differ. A 16 MB chunk threshold also requests a stop. Recording stops
+when the page is hidden and can be stopped early. Keep the JSON export alongside
+a capture for reproducibility.
 
 ## Reproducing qualification
 

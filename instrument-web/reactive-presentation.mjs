@@ -6,6 +6,26 @@ export const ANSI16 = [
 const CUBE=[0,95,135,175,215,255];
 export const XTERM=[...ANSI16,...CUBE.flatMap(r=>CUBE.flatMap(g=>CUBE.map(b=>[r,g,b]))),...Array.from({length:24},(_,i)=>[8+10*i,8+10*i,8+10*i])];
 
+
+// A phase-preserving deadline, not a timer or an evolution clock. The caller
+// asks at most once per animation callback and integrates actual elapsed time.
+// Missed deadlines are skipped with constant work; they never create a queue.
+export function createSubmissionClock(){
+ let deadline=null,rate=null,previous=null,accepted=null;
+ const reset=()=>{deadline=null;rate=null;previous=null;accepted=null;};
+ return Object.freeze({reset,due(now,fps){
+  if(!Number.isFinite(now)||now<0||!Number.isFinite(fps)||fps<1||fps>120)throw new Error("Invalid submission clock input");
+  if(previous!==null&&now<previous)reset();
+  previous=now;
+  if(accepted===now)return false;
+  const interval=1000/fps;
+  if(rate!==fps||deadline===null){rate=fps;deadline=now+interval;accepted=now;return true;}
+  if(now+.5<deadline)return false;
+  deadline+=Math.max(1,Math.floor((now-deadline)/interval)+1)*interval;
+  accepted=now;return true;
+ }});
+}
+
 export function quantizeFrame(rgb,mode="truecolor",levels=64){
  if(!(rgb instanceof Uint8Array||rgb instanceof Uint8ClampedArray)||rgb.length%3||rgb.length>400*200*3)throw new Error("Invalid RGB frame");
  if(!["truecolor","ansi256","ansi16"].includes(mode)||!Number.isInteger(levels)||levels<2||levels>256)throw new Error("Invalid presentation mode");

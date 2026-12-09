@@ -28,7 +28,7 @@ def main():
     parser.add_argument("--browser", choices=("chromium", "firefox"), required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--executable", help="Optional installed browser path for local runs")
-    parser.add_argument("--skip-video", action="store_true", help="Explicitly omit the 8-second canvas capture")
+    parser.add_argument("--skip-video", action="store_true", help="Explicitly omit the approximately 8-second canvas capture")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     report = {"suite": "reactive-browser", "browser": args.browser, "result": "running",
@@ -143,6 +143,33 @@ def main():
         check("JSON export retains complete editable catalogue",
               json.loads(export_path.read_text(encoding="utf-8")) == edited_doc)
         report["artifacts"].append(export_path.name)
+
+        # Reject ambiguous text before JSON.parse can discard earlier values.
+        # Both boundaries must leave the complete currently edited document
+        # and its paused display intact, including escaped duplicate names.
+        admission_hash = frame_hash()
+        duplicate_editor = '{"version": 1,' + json.dumps(edited_doc)[1:]
+        page.locator("#document-editor").fill(duplicate_editor)
+        page.locator("#apply-document").click()
+        check("editor rejects duplicate JSON keys before admission",
+              "Duplicate JSON key" in page.locator("#status").inner_text()
+              and snapshot()["edited"] and frame_hash() == admission_hash)
+        page.locator("#refresh-document").click()
+        check("duplicate-key editor rejection retains the complete document",
+              json.loads(page.locator("#document-editor").input_value()) == edited_doc)
+        duplicate_import = json.dumps(edited_doc).replace(
+            '"f": 6.5', '"f": 6.5, "\\u0066": 14.8', 1)
+        assert duplicate_import != json.dumps(edited_doc), "escaped-key fixture was not constructed"
+        page.locator("#import").set_input_files({
+            "name": "duplicate-key.json", "mimeType": "application/json",
+            "buffer": duplicate_import.encode("utf-8")})
+        page.wait_for_function("document.getElementById('import').value === ''")
+        check("file import rejects escaped duplicate keys without replacing the display",
+              "Duplicate JSON key" in page.locator("#status").inner_text()
+              and snapshot()["edited"] and frame_hash() == admission_hash)
+        page.locator("#refresh-document").click()
+        check("duplicate-key import rejection retains the complete document",
+              json.loads(page.locator("#document-editor").input_value()) == edited_doc)
         page.locator("#document-editor").fill("{")
         page.locator("#apply-document").click()
         check("invalid document is rejected transactionally",
@@ -359,6 +386,17 @@ def main():
                   pacing["submissions"] >= 4
                   and pacing["submissions"] <= math.ceil(pacing["observed_seconds"] * requested_rate) + 3,
                   pacing)
+            interval = 1000 / requested_rate
+            steady_headroom = (
+                pacing["observer_raf_interval_ms"]["max"] < interval * .8
+                and pacing["render_average_ms"] < interval * .3)
+            pacing["steady_callback_headroom"] = steady_headroom
+            if steady_headroom:
+                check("phase-preserving pacing reaches " + str(requested_rate)
+                      + " submissions/s when callbacks and rendering have headroom",
+                      pacing["submissions"] >= math.floor(
+                          pacing["observed_seconds"] * requested_rate) - 2,
+                      pacing)
         page.locator("#fps").select_option("30")
 
         # The canvas's intrinsic size is only the cell raster (480x320 at the
@@ -399,12 +437,13 @@ def main():
 
         bootstrap_page = context.new_page()
         bootstrap_page.on("pageerror", lambda error: report["page_errors"].append(str(error)))
-        bootstrap_page.goto(server.url + "/instrument-web/reactive.html?scene=4&demo=synthetic",
+        bootstrap_page.goto(server.url + "/?scene=4&demo=synthetic",
                             wait_until="networkidle")
         bootstrap_page.wait_for_function("window.plasmaReactive?.snapshot().ready && window.plasmaReactive.snapshot().demoMode === 'synthetic'")
         bootstrap_state = bootstrap_page.evaluate("window.plasmaReactive.snapshot()")
-        check("URL startup preserves explicit scene alongside synthetic demo",
-              bootstrap_state["scene"] == 4 and bootstrap_state["name"] == original["scenes"][4]["name"]
+        check("bare-origin redirect loads assets and preserves explicit scene alongside synthetic demo",
+              bootstrap_page.url == server.url + "/instrument-web/reactive.html?scene=4&demo=synthetic"
+              and bootstrap_state["scene"] == 4 and bootstrap_state["name"] == original["scenes"][4]["name"]
               and bootstrap_page.locator("#scene-select").input_value() == "4"
               and bootstrap_page.locator("#input-demo").input_value() == "synthetic")
         bootstrap_page.goto(server.url + "/instrument-web/reactive.html?scene=999", wait_until="networkidle")

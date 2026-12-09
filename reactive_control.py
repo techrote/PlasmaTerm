@@ -23,7 +23,6 @@ MAX_SEQUENCE = 2**53 - 1
 MAX_PACKETS_PER_SECOND = 60
 DEFAULT_EXPIRY = 2.0
 STATIC_FILES = {
-    "/": "instrument-web/reactive.html",
     "/instrument-web/": "instrument-web/index.html",
     "/instrument-web/index.html": "instrument-web/index.html",
     "/instrument-web/reactive.html": "instrument-web/reactive.html",
@@ -255,7 +254,7 @@ class ControlServer:
                 # Tokens and untrusted URLs never enter stdout/stderr logs.
                 pass
 
-            def _reply(self, status, body, mime="application/json; charset=utf-8"):
+            def _reply(self, status, body, mime="application/json; charset=utf-8", location=None):
                 if isinstance(body, dict):
                     body = json.dumps(body, separators=(",", ":"), allow_nan=False).encode("utf-8")
                 self.send_response(status)
@@ -266,6 +265,8 @@ class ControlServer:
                 self.send_header("Referrer-Policy", "no-referrer")
                 self.send_header("Cross-Origin-Resource-Policy", "same-origin")
                 self.send_header("Connection", "close")
+                if location is not None:
+                    self.send_header("Location", location)
                 origin = self.headers.get("Origin")
                 if origin and origin in owner.allowed_origins:
                     self.send_header("Access-Control-Allow-Origin", origin)
@@ -311,6 +312,13 @@ class ControlServer:
                     return
                 if parsed.scheme or parsed.netloc or parsed.fragment:
                     self._error(400, "invalid_path")
+                    return
+                if parsed.path == "/" and owner.static_root is not None:
+                    # Relative stylesheet/module URLs require the canonical directory.
+                    target = "/instrument-web/reactive.html"
+                    if parsed.query:
+                        target += "?" + parsed.query
+                    self._reply(307, b"", location=target)
                     return
                 if parsed.path in ("/v1/status", "/v1/signals"):
                     if parsed.query:

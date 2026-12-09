@@ -199,36 +199,39 @@
     },
     {
       "name": "Ember Weather",
-      "description": "Retained embers curl through long diagonal smoke bands and a soft cellular veil.",
+      "description": "Fine retained streaks twist across angled ember bands while a cellular veil cuts dark gaps.",
       "seed": 503,
       "layers": [
         {
           "kind": "feedback",
           "palette": "Ember",
-          "f": 6.8,
+          "f": 11.8,
           "rate": 0.31,
-          "warp": 0.4,
+          "warp": 0.76,
           "dynamics": {
-            "memory": 0.976,
-            "flow": -0.52,
-            "excitation": 0.36
-          }
+            "memory": 0.962,
+            "flow": -0.9,
+            "diffusion": 0.055,
+            "excitation": 0.9
+          },
+          "angle": 0.3,
+          "sym": 7
         },
         {
           "kind": "anisotropic",
           "palette": "Rift",
-          "f": 10,
-          "angle": 0.73,
-          "rate": -0.2,
-          "weight": 0.23,
-          "couple": 0.7
+          "f": 16,
+          "angle": 0.95,
+          "rate": -0.24,
+          "weight": 0.38,
+          "couple": 1.1
         },
         {
           "kind": "cellular",
           "palette": "Shadow",
-          "f": 3.5,
+          "f": 5.2,
           "rate": 0.15,
-          "weight": 0.18,
+          "weight": 0.28,
           "op": "mask"
         }
       ],
@@ -1877,35 +1880,40 @@
     },
     {
       "name": "Afterimage Atlas",
-      "description": "Folded islands, retained currents and a cellular underlayer form an evolving four-layer closing composition.",
+      "description": "Distributed harmonic ridges, retained currents and a cellular underlayer form a layered surface of drifting afterimages.",
       "seed": 524,
       "layers": [
         {
-          "kind": "recursive",
+          "kind": "fractal",
           "palette": "Atlas",
-          "f": 5.6,
+          "f": 4.9,
           "sym": 4,
           "rate": 0.16,
-          "warp": 0.35
+          "warp": 0.55,
+          "angle": 0.9,
+          "depth": 0.22
         },
         {
           "kind": "feedback",
           "palette": "Archive",
           "f": 6.8,
           "rate": -0.14,
-          "weight": 0.32,
+          "weight": 0.52,
           "dynamics": {
             "memory": 0.977,
-            "flow": -0.6,
-            "excitation": 0.35
-          }
+            "flow": 0.9,
+            "diffusion": 0.08,
+            "excitation": 0.88
+          },
+          "sym": 9,
+          "couple": 1.3
         },
         {
           "kind": "reaction",
           "palette": "Shadow",
           "f": 4.2,
           "rate": 0.1,
-          "weight": 0.2,
+          "weight": 0.26,
           "op": "multiply",
           "dynamics": {
             "diffusion": 0.18,
@@ -1917,12 +1925,12 @@
         {
           "kind": "filament",
           "palette": "Pearl",
-          "f": 4.6,
-          "angle": -0.45,
+          "f": 8.1,
+          "angle": -0.4,
           "rate": 0.12,
-          "weight": 0.13,
+          "weight": 0.18,
           "op": "add",
-          "couple": 0.5
+          "couple": 1.5
         }
       ],
       "modulation": {

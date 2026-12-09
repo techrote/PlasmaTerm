@@ -1,8 +1,8 @@
 /* PlasmaTerm reactive evaluator. Local assets only. GPL-3.0. */
 import {compileReactive, validateLayers, KINDS, STATEFUL, BOUNDS, DYNAMICS_BOUNDS, DYNAMICS_DEFAULTS} from "./reactive-fields.mjs";
 import {compileModulation, validateSceneModulation, validateChannels, PARAMETER_BOUNDS, EMPTY_MODULATION} from "./reactive-modulation.mjs";
-import {validateDocument} from "./reactive-document.mjs";
-import {quantizeFrame, blendFrames, resampleCells} from "./reactive-presentation.mjs";
+import {validateDocument, parseDocument} from "./reactive-document.mjs";
+import {quantizeFrame, blendFrames, resampleCells, createSubmissionClock} from "./reactive-presentation.mjs";
 
 const $=id=>document.getElementById(id), clone=value=>JSON.parse(JSON.stringify(value));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), TAU=2*Math.PI;
@@ -11,7 +11,8 @@ const scope=$("signal-scope"),scopectx=scope.getContext("2d");
 const SIGNAL_COLORS=["#a3e9cd","#e7bc7c","#9fbff5","#d6a4dc","#e7a796","#76cfdd"];
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 let doc=null,render=null,modulators=[],current=0,layerIndex=0,t=0,speed=1,depth=1,paused=reduced.matches,dirty=true;
-let lastAnimation=null,lastSubmit=null,pendingDt=0,lastStats=0,submitted=0,submissionStart=performance.now(),submittedFps=0;
+const submissionClock=createSubmissionClock();
+let lastAnimation=null,pendingDt=0,lastStats=0,submitted=0,submissionStart=performance.now(),submittedFps=0;
 let cols=120,rows=40,wantedCols=120,wantedRows=40,lastFrame=null,lastCols=120,lastRows=40,morph=null;
 let renderMs=0,renderAverage=0,overBudget=0,underBudget=0,lastDiagnostics={signals:{},clamped:0};
 let histories=new Map(),lastSignalSample=-1,edited=false,errorCount=0,ready=false;
@@ -47,7 +48,7 @@ function ensureReactive(){
 function install(candidate){
  const checked=validateDocument(clone(candidate)),nextRenderer=compileReactive(checked);
  const nextMods=checked.scenes.map(s=>compileModulation(modConfig(s)));
- doc=checked;render=nextRenderer;modulators=nextMods;current=0;layerIndex=0;t=0;demoStart=0;
+ doc=checked;render=nextRenderer;modulators=nextMods;current=0;layerIndex=0;t=0;demoStart=0;submissionClock.reset();
  lastFrame=null;morph=null;histories=new Map();lastSignalSample=-1;edited=false;dirty=true;
  $("edited").textContent="Preset";$("edited").classList.remove("changed");
  $("scene-count").textContent=String(doc.scenes.length).padStart(2,"0");
@@ -76,13 +77,13 @@ function updateSceneUI(){
  renderLayerEditor();renderModulationEditor();
 }
 function togglePause(){
- paused=!paused;dirty=!paused;lastAnimation=null;pendingDt=0;
+ paused=!paused;dirty=!paused;lastAnimation=null;pendingDt=0;submissionClock.reset();
  $("pause").textContent=paused?"Play ":"Pause ";$("pause").append(element("kbd","", "Space"));
  $("play-state").textContent=paused?"PAUSED":"RUNNING";status(paused?"Motion paused. Field controls remain editable.":"Motion resumed.");
 }
 function resetEvolution(){
  if(!render)return;t=0;demoStart=0;render.reset();for(const m of modulators)m.reset();if(recordedDemo)recordedDemo.reset();
- lastFrame=null;morph=null;histories=new Map();lastSignalSample=-1;dirty=true;pendingDt=0;lastAnimation=null;
+ lastFrame=null;morph=null;histories=new Map();lastSignalSample=-1;dirty=true;pendingDt=0;lastAnimation=null;submissionClock.reset();
  status("Evolution restarted from its deterministic initial state.");
 }
 function selectInput(options,value,onchange){
@@ -314,14 +315,13 @@ function adaptResolution(){
 }
 function tick(now){
  requestAnimationFrame(tick);
- if(document.hidden){lastAnimation=null;pendingDt=0;return;}
+ if(document.hidden){lastAnimation=null;pendingDt=0;submissionClock.reset();return;}
  const dt=lastAnimation===null?0:Math.min(.1,(now-lastAnimation)/1000);lastAnimation=now;
  if(!paused)pendingDt+=dt;
  if(!render)return;
- const interval=1000/Number($("fps").value);
- if(lastSubmit!==null&&now-lastSubmit<interval-1){updateReadouts(now);return;}
  if(paused&&!dirty){updateReadouts(now);return;}
- lastSubmit=now;const frameDt=pendingDt;pendingDt=0;if(!paused)t=Math.min(1e7,t+frameDt*speed);
+ if(!submissionClock.due(now,Number($("fps").value))){updateReadouts(now);return;}
+ const frameDt=pendingDt;pendingDt=0;if(!paused)t=Math.min(1e7,t+frameDt*speed);
  const start=performance.now();
  try{
   const scene=currentScene(),evaluated=modulators[current](t,scene.layers,activeChannels());lastDiagnostics=evaluated;
@@ -387,8 +387,8 @@ for(const tab of document.querySelectorAll("[data-panel]"))tab.onclick=()=>{
  if(tab.dataset.panel==="document")refreshDocument();
 };
 $("export").onclick=exportDocument;$("refresh-document").onclick=refreshDocument;
-$("apply-document").onclick=()=>{try{const text=$("document-editor").value;if(new TextEncoder().encode(text).length>1_000_000)throw new Error("Document exceeds 1 MB");install(JSON.parse(text));}catch(e){status(e.message,true);}};
-$("import").onchange=async()=>{try{const file=$("import").files[0];if(!file)return;if(file.size>1_000_000)throw new Error("Document exceeds 1 MB");install(JSON.parse(await file.text()));status("Imported "+file.name);}catch(e){status(e.message,true);}finally{$("import").value="";}};
+$("apply-document").onclick=()=>{try{install(parseDocument($("document-editor").value));}catch(e){status(e.message,true);}};
+$("import").onchange=async()=>{try{const file=$("import").files[0];if(!file)return;if(file.size>1_000_000)throw new Error("Document exceeds 1 MB");install(parseDocument(await file.text()));status("Imported "+file.name);}catch(e){status(e.message,true);}finally{$("import").value="";}};
 $("control-connect").onclick=connectControl;
 $("help").onclick=()=>$("help-dialog").showModal();$("close-help").onclick=()=>$("help-dialog").close();
 $("fullscreen").onclick=()=>{const action=document.fullscreenElement?document.exitFullscreen():$("stage").requestFullscreen();action?.catch(e=>status(e.message,true));};
@@ -403,8 +403,8 @@ $("record").onclick=()=>{
   const recorder=new MediaRecorder(stream,options);mediaRecorder=recorder;
   recorder.ondataavailable=e=>{if(e.data.size){chunks.push(e.data);size+=e.data.size;if(size>16_000_000)finishRecording();}};
   recorder.onerror=()=>{status("Video recording failed.",true);finishRecording();};
-  recorder.onstop=()=>{clearTimeout(recordTimer);for(const track of stream.getTracks())track.stop();if(chunks.length)download(new Blob(chunks,{type:recorder.mimeType||"video/webm"}),"plasmaterm-motion.webm");mediaRecorder=null;$("record").textContent="Record 8 s";$("capture-status").textContent="Recording saved";};
-  recorder.start(250);$("record").textContent="Stop recording";$("capture-status").textContent="Capturing this canvas · maximum 8 seconds";recordTimer=setTimeout(finishRecording,8000);
+  recorder.onstop=()=>{clearTimeout(recordTimer);for(const track of stream.getTracks())track.stop();if(chunks.length)download(new Blob(chunks,{type:recorder.mimeType||"video/webm"}),"plasmaterm-motion.webm");mediaRecorder=null;$("record").textContent="Record ≈8 s";$("capture-status").textContent="Recording saved";};
+  recorder.start(250);$("record").textContent="Stop recording";$("capture-status").textContent="Capturing this canvas · target 8 seconds";recordTimer=setTimeout(finishRecording,8000);
  }catch(e){mediaRecorder=null;status(e.message,true);}
 };
 if(typeof MediaRecorder==="undefined"||!cv.captureStream){$("record").disabled=true;$("record").title="Canvas recording is unavailable in this browser";}
@@ -436,6 +436,6 @@ window.plasmaReactive=Object.freeze({
 });
 try{
  const response=await fetch("../instrument-v2.json",{cache:"no-store"});if(!response.ok)throw new Error("Catalogue fetch failed: "+response.status);
- const text=await response.text();if(new TextEncoder().encode(text).length>1_000_000)throw new Error("Catalogue exceeds 1 MB");install(JSON.parse(text));await applyBootstrap();
+ install(parseDocument(await response.text()));await applyBootstrap();
 }catch(e){paused=true;dirty=true;$("pause").textContent="Play";status("Open using the local evaluator launcher, or import a valid document. "+e.message,true);}
 requestAnimationFrame(tick);
