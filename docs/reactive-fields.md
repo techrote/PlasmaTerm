@@ -73,6 +73,17 @@ velocity, then integrates displacement. Both stored quantities are bounded.
 The display maps displacement through a smooth hyperbolic tangent before
 palette lookup.
 
+A fixed restoring force of `-0.002 * displacement` also enters the velocity
+update at each 60 Hz step. Velocity damping alone leaves the uniform
+displacement mode free to accumulate against the clamp, eventually hiding the
+wave structure behind a nearly uniform field. The restoring force brings that
+mode back toward rest. It adds no configuration key and does not change the
+work, state-size or seek limits. For a periodic-lattice mode with Laplacian
+magnitude between 0 and 8, the resulting stiffness lies between 0.002 and 1.922;
+this stays below the discrete stability limit `2 * (1 + memory)` throughout the
+admitted diffusion and memory ranges. The long-history visual evidence is
+recorded separately from this model description.
+
 ## Time, continuity and replay
 
 Time is nonnegative, finite transport time in seconds, capped at ten million.

@@ -166,7 +166,8 @@ class State {
         const k=j*w+i,x=this.x[k],y=this.y[k],u=x*c-y*s,v=x*s+y*c;
         const source1=exp(-45*((u-ox1)**2+(v-oy1)**2)),source2=exp(-38*((u+ox2)**2+(v+oy2)**2));
         const drive=(source1*sin(p*2.3)-source2*sin(p*1.7))*.018*d.excitation;
-        nb[k]=clamp(d.memory*b[k]+d.diffusion*lap(a,i,j,w,h)+drive,-.5,.5);
+        // Restore the uniform displacement mode, which velocity damping alone leaves free.
+        nb[k]=clamp(d.memory*b[k]+d.diffusion*lap(a,i,j,w,h)-.002*a[k]+drive,-.5,.5);
         na[k]=clamp(a[k]+nb[k],-1,1);
       }
       this.a=na;this.nextA=a;this.b=nb;this.nextB=b;

@@ -213,7 +213,10 @@ class _State:
             source1 = np.exp(-45 * ((u - .42 * math.cos(p * .19)) ** 2 + (v - .3 * math.sin(p * .23)) ** 2))
             source2 = np.exp(-38 * ((u + .38 * math.sin(p * .17)) ** 2 + (v + .27 * math.cos(p * .13)) ** 2))
             drive = (source1 * math.sin(p * 2.3) - source2 * math.sin(p * 1.7)) * .018 * d["excitation"]
-            self.b = np.clip(d["memory"] * self.b + d["diffusion"] * _lap(self.a) + drive, -.5, .5)
+            # Restore the uniform displacement mode; damping velocity alone
+            # otherwise lets the driven surface accumulate against its clamp.
+            self.b = np.clip(d["memory"] * self.b + d["diffusion"] * _lap(self.a)
+                             - .002 * self.a + drive, -.5, .5)
             self.a = np.clip(self.a + self.b, -1, 1)
         else:
             vx = d["flow"] * (.65 * np.sin(2.3 * v + p * .31) + .35 * np.cos(1.7 * u - p * .2)) * self.cols / 128

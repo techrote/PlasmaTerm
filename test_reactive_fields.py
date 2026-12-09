@@ -220,6 +220,25 @@ class ReactiveFieldTests(unittest.TestCase):
             self.assertGreaterEqual(float(state.b.min()), -.5 if kind == "membrane" else 0)
             self.assertLessEqual(float(state.b.max()), .5 if kind == "membrane" else 1)
 
+    def test_unforced_membrane_recovers_from_uniform_displacement(self):
+        from reactive_fields import _Clock, _State
+        # With no restoring force the mean displacement is a neutral mode:
+        # damping velocity cannot remove this offset, and drive can accumulate it.
+        layer = copy.deepcopy(self.doc["scenes"][KINDS.index("membrane")]["layers"][0])
+        layer.update(rate=0, cycle=0, depth=0, lfo=0)
+        for memory in (.975, .995):
+            layer["dynamics"].update(memory=memory, excitation=0)
+            clock = _Clock(0, layer)
+            state = _State("membrane", 4, 3, 517, 0, layer, 1, clock)
+            state.a.fill(.6)
+            state.b.fill(0)
+            for tick in range(1, 2401):
+                clock.advance(tick / 60, layer)
+                state.step(layer, tick / 60, 1, clock)
+            self.assertTrue(np.isfinite(state.a).all() and np.isfinite(state.b).all())
+            self.assertLess(float(np.max(np.abs(state.a))), .005)
+            self.assertLess(float(np.max(np.abs(state.b))), .001)
+
     def compare_runtime(self, doc, cols, rows, ticks):
         request = {"doc": doc, "cols": cols, "rows": rows, "ticks": ticks}
         raw = subprocess.check_output(["node", "instrument-web/test-reactive-fields.mjs", "--samples"],

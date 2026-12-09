@@ -45,6 +45,20 @@ if(process.argv.includes("--samples")){
     layers[0].kind="harmonic";render(scene,64,32,3/60,1,layers);assert.equal(render.stats.states,0);
     layers[0].kind="flow";render(scene,64,32,4/60,1,layers);assert.equal(render.stats.warm_starts,2);
   }
+  {
+    // A one-cell, unforced membrane isolates its uniform displacement mode.
+    // With velocity damping alone the initial offset never returns to rest.
+    const quiet={version:2,palettes:{gray:Array.from({length:256},(_,i)=>i.toString(16).padStart(2,"0").repeat(3))},
+      scenes:[structuredClone(doc.scenes[KINDS.indexOf("membrane")])]};
+    const layer=quiet.scenes[0].layers[0];
+    Object.assign(layer,{palette:"gray",rate:0,cycle:0,depth:0,lfo:0,phase:1.1});
+    Object.assign(layer.dynamics,{memory:.995,excitation:0});
+    const render=compileReactive(quiet),initial=render(0,1,1,0);let rested;
+    assert.notEqual(initial[0],128);
+    for(let tick=8;tick<=2400;tick+=8)rested=render(0,1,1,tick/60);
+    assert.deepEqual(Array.from(rested),[128,128,128]);
+    assert.equal(render.stats.simulation_steps,2400);assert.equal(render.stats.skipped_steps,0);
+  }
   for(const bad of [NaN,Infinity,true,50]){
     const layers=structuredClone(doc.scenes[0].layers);layers[0].f=bad;
     assert.throws(()=>validateLayers(layers,doc.palettes));
@@ -65,5 +79,5 @@ if(process.argv.includes("--samples")){
   const original=JSON.parse(readFileSync(new URL("../instrument-v1.json",import.meta.url),"utf8"));
   const legacy=compileReactive(original);assert.equal(legacy(0,41,19,.75).length,41*19*3);assert.equal(legacy.stats.states,0);
   assert.throws(()=>legacy(0,41,19,0,1,original.scenes[0].layers));
-  console.log("Reactive JavaScript: 16 families, replay, fixed steps, fractional readout, bounded catch-up, kind edits, oscillator continuity and schema refusal PASS");
+  console.log("Reactive JavaScript: 16 families, replay, fixed steps, fractional readout, bounded catch-up, kind edits, oscillator continuity, membrane mean recovery and schema refusal PASS");
 }
